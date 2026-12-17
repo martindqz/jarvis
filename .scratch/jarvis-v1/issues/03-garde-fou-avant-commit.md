@@ -25,9 +25,9 @@ Le message de blocage indique le fichier et la règle en cause.
 
 ## Critères d'acceptation
 
-- [ ] Tests pour chaque règle, avec des documents et des termes fictifs créés dans un dossier temporaire.
-- [ ] Le garde-fou est installé dans le dépôt et bloque réellement un commit de test.
-- [ ] Le README explique en deux lignes comment l'installer et où mettre les termes privés.
+- [x] Tests pour chaque règle, avec des documents et des termes fictifs créés dans un dossier temporaire.
+- [x] Le garde-fou est installé dans le dépôt et bloque réellement un commit de test.
+- [x] Le README explique en deux lignes comment l'installer et où mettre les termes privés.
 
 ## Hors périmètre
 

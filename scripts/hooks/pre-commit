@@ -1,0 +1,5 @@
+#!/bin/sh
+# Garde-fou de confidentialité, lancé par Git avant chaque commit (ticket 03, ADR 0011).
+# Installation : uv run jarvis guard --install
+# Contournement exceptionnel : git commit --no-verify
+exec uv run --quiet --frozen jarvis guard

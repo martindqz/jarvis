@@ -33,6 +33,16 @@ cp config.example.toml config.toml   # puis adapte docs_dir à ta machine
 
 Tous les réglages sont expliqués dans [config.example.toml](config.example.toml). Pour utiliser un autre fichier, définis la variable `JARVIS_CONFIG`.
 
+## Garde-fou de confidentialité
+
+Avant chaque commit, un garde-fou bloque les documents hors de `demo/`, `config.toml`, les données de Jarvis, les fichiers de plus de 5 Mo, et tout terme privé : les noms de tes vrais documents (lus dans `docs_dir`) et les termes de ta liste privée.
+
+```bash
+uv run jarvis guard --install    # une fois par clone du dépôt
+```
+
+Ta liste de termes privés (nom, adresse, plaque…) va dans `~/.config/jarvis/termes-prives.txt`, une ligne par terme, hors du dépôt.
+
 ## Licence
 
 [MIT](LICENSE)
