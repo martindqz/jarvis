@@ -26,5 +26,5 @@ Les textes de test sont générés ou tirés de documents publics ; aucun vrai d
 
 ## Critères d'acceptation
 
-- [ ] Fonctionne sur le Mac perso et produit un rapport lisible.
-- [ ] Les parties qui ne dépendent pas d'Ollama (formatage du rapport, calculs) sont testées.
+- [x] Fonctionne sur le Mac perso et produit un rapport lisible.
+- [x] Les parties qui ne dépendent pas d'Ollama (formatage du rapport, calculs) sont testées.

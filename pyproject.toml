@@ -6,7 +6,15 @@ readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.13,<3.14"
-dependencies = []
+dependencies = [
+    "docling>=2.159.1",
+    "httpx>=0.29.0",
+    # OCR d'Apple : n'existe que sur macOS (l'intégration continue tourne sous Linux).
+    "ocrmac>=1.0.1; sys_platform == 'darwin'",
+    # Dépendances de Docling, déclarées ici pour choisir leur source sous Linux (voir plus bas).
+    "torch>=2.2.2",
+    "torchvision",
+]
 
 [project.scripts]
 jarvis = "jarvis.cli:main"
@@ -14,6 +22,17 @@ jarvis = "jarvis.cli:main"
 [build-system]
 requires = ["uv_build>=0.13.17,<0.14.0"]
 build-backend = "uv_build"
+
+# Sous Linux (intégration continue), PyTorch vient de sa version « CPU seulement » :
+# sinon il télécharge plusieurs Go de bibliothèques NVIDIA inutiles. Sur Mac, rien ne change.
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
+torchvision = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
 
 [dependency-groups]
 dev = [
