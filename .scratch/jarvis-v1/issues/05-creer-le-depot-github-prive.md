@@ -16,5 +16,5 @@ Mettre le code sur GitHub, en privé, garde-fou actif.
 
 ## Critères d'acceptation
 
-- [ ] Le dépôt est privé.
-- [ ] Le premier workflow CI est vert.
+- [x] Le dépôt est privé.
+- [x] Le premier workflow CI est vert.
