@@ -110,7 +110,7 @@ Aucun document, aucune donnée et aucune configuration locale n'entre dans le d�
 | 5 | Interface web complète et mot de passe ; puis dépôt rendu public après scan | à découper |
 | 6 | Indexeur en service et surveillance du dossier | à découper |
 | 7 | Mise en serveur de l'Air : services, FileVault, veille, Syncthing, `jarvis.local`, déploiement | à découper |
-| 8 | Finitions portfolio : README FR et EN, GIF, schéma, résultats, limites connues | à découper |
+| 8 | Finitions portfolio : README FR et EN (accroche technique : RAG local, Ollama/Qwen, Docling + OCR, recherche hybride LanceDB, citations ; pile technique ; feuille de route), GIF, schéma, résultats, limites connues | à découper |
 
 Les étapes 2 à 8 seront découpées en tickets quand on y arrivera : les mesures et les premiers chiffres changeront des détails.
 
