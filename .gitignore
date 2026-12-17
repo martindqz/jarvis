@@ -1,0 +1,22 @@
+# Environnement Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Caches des outils
+.pytest_cache/
+.ruff_cache/
+.pyright/
+
+# Configuration locale (chemins, modèles, mot de passe) : jamais commitée
+config.toml
+
+# Données de Jarvis (index, bases SQLite) : jamais dans le dépôt
+data/
+
+# macOS
+.DS_Store
+._*

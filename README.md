@@ -1,0 +1,28 @@
+# Jarvis
+
+Assistant documentaire **100 % local**, en français : il répond à des questions à partir de tes documents (PDF, PowerPoint, scans, photos) en citant **le document et la page exacte**, et dit « je ne trouve pas » quand l'information n'y est pas. Il tourne sur un MacBook Air M1 avec Ollama, sans rien envoyer sur Internet.
+
+> **Statut : en construction.** Le socle du projet est en place ; le pipeline RAG arrive étape par étape.
+
+## Documentation
+
+- [Spec de la v1](.scratch/jarvis-v1/spec.md) : objectif, comportement attendu, architecture, ordre de construction.
+- [Décisions d'architecture (ADR)](docs/adr/) : chaque choix technique, ses raisons et les options écartées.
+- [Glossaire](GLOSSARY.md) : le vocabulaire du projet.
+
+## Développement
+
+Prérequis : [uv](https://docs.astral.sh/uv/).
+
+```bash
+uv sync                    # installe Python 3.13 et les dépendances
+uv run jarvis --help       # lance la commande
+uv run pytest              # tests
+uv run ruff check          # style et erreurs
+uv run ruff format         # mise en forme
+uv run pyright             # vérification des types
+```
+
+## Licence
+
+[MIT](LICENSE)
