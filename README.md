@@ -23,6 +23,16 @@ uv run ruff format         # mise en forme
 uv run pyright             # vérification des types
 ```
 
+## Configuration
+
+Chaque machine a son propre `config.toml`, jamais commité :
+
+```bash
+cp config.example.toml config.toml   # puis adapte docs_dir à ta machine
+```
+
+Tous les réglages sont expliqués dans [config.example.toml](config.example.toml). Pour utiliser un autre fichier, définis la variable `JARVIS_CONFIG`.
+
 ## Licence
 
 [MIT](LICENSE)

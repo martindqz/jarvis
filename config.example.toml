@@ -1,0 +1,42 @@
+# Configuration de Jarvis : exemple.
+#
+# Copie ce fichier en `config.toml`, à la racine du dépôt, et adapte-le à ta machine.
+# `config.toml` n'est jamais commité : il est ignoré par Git.
+# Pour utiliser un autre fichier : JARVIS_CONFIG=/chemin/vers/config.toml
+#
+# Les chemins acceptent `~` (ton dossier personnel). Un chemin relatif part du
+# dossier qui contient ce fichier.
+
+# Dossier des documents à indexer (obligatoire). Ses sous-dossiers sont les
+# dossiers thématiques (Administratif, Voiture…).
+#   - sur l'Air : ~/JarvisDocs (copie reçue par Syncthing) ;
+#   - sur le Mac perso : ~/Documents/Jarvis (dans iCloud Drive).
+docs_dir = "~/JarvisDocs"
+
+# Dossier des données de Jarvis : index LanceDB et bases SQLite.
+# Il peut être supprimé : Jarvis le reconstruit en réindexant.
+data_dir = "~/Library/Application Support/Jarvis"
+
+# Adresse du serveur Ollama.
+ollama_host = "http://127.0.0.1:11434"
+
+# Modèle de chat (ADR 0002). Jarvis désactive son mode réflexion.
+chat_model = "qwen3.5:9b"
+
+# Modèle d'embeddings (ADR 0002). En changer oblige à tout réindexer.
+embedding_model = "qwen3-embedding:0.6b"
+
+# Nombre de tokens que le modèle de chat lit d'un coup.
+# Ollama en met 4096 par défaut, trop peu pour les passages et l'historique.
+num_ctx = 8192
+
+# Durée pendant laquelle Ollama garde le modèle de chat en mémoire après une
+# question (format d'Ollama : "30m", "1h"…). Ensuite, la mémoire est libérée.
+keep_alive = "30m"
+
+# Taille visée d'un passage, en tokens (ADR 0004).
+chunk_target_tokens = 350
+
+# Fichier des termes privés pour le garde-fou avant commit : une ligne par terme
+# (ton nom, ton adresse, ta plaque…). Il doit rester hors du dépôt.
+private_terms_file = "~/.config/jarvis/termes-prives.txt"

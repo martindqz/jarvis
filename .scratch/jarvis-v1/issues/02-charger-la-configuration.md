@@ -24,8 +24,8 @@ Chaque machine a ses propres réglages (chemins, modèles), jamais commités. Le
 
 ## Critères d'acceptation
 
-- [ ] Tests : fichier valide, fichier absent, valeur invalide, `JARVIS_CONFIG`, valeurs par défaut.
-- [ ] `config.toml` est bien ignoré par Git.
+- [x] Tests : fichier valide, fichier absent, valeur invalide, `JARVIS_CONFIG`, valeurs par défaut.
+- [x] `config.toml` est bien ignoré par Git.
 
 ## Hors périmètre
 
