@@ -16,5 +16,5 @@ Blocked by: 01
 
 ## Critères d'acceptation
 
-- [ ] Le workflow est valide (vérifié localement, par exemple avec `actionlint` si disponible).
+- [x] Le workflow est valide (vérifié localement, par exemple avec `actionlint` si disponible).
 - [ ] Il passe sur GitHub une fois le dépôt créé (ticket 05).

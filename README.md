@@ -1,5 +1,7 @@
 # Jarvis
 
+[![CI](https://github.com/mesrlne/jarvis/actions/workflows/ci.yml/badge.svg)](https://github.com/mesrlne/jarvis/actions/workflows/ci.yml)
+
 Assistant documentaire **100 % local**, en français : il répond à des questions à partir de tes documents (PDF, PowerPoint, scans, photos) en citant **le document et la page exacte**, et dit « je ne trouve pas » quand l'information n'y est pas. Il tourne sur un MacBook Air M1 avec Ollama, sans rien envoyer sur Internet.
 
 > **Statut : en construction.** Le socle du projet est en place ; le pipeline RAG arrive étape par étape.
