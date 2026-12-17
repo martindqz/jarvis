@@ -17,6 +17,27 @@ Obtenir les vrais chiffres du MacBook Air M1 et confirmer (ou corriger) les choi
 - Lancer `jarvis bench` avec quelques PDF publics, dont un scanné.
 - Faire de même sur le Mac perso, pour comparer.
 
+## Pas à pas sur l'Air
+
+Dans le Terminal de l'Air, branché sur secteur :
+
+1. Vérifier macOS : menu Pomme > Réglages Système > Général > Mise à jour (macOS 27 attendu).
+2. Installer Homebrew (commande officielle sur https://brew.sh), puis suivre les deux lignes
+   « Next steps » qu'il affiche à la fin.
+3. Installer les outils et lancer Ollama :
+   `brew install uv ollama gh` puis `brew services start ollama`.
+4. Télécharger les modèles (environ 8 Go) :
+   `ollama pull qwen3.5:9b && ollama pull qwen3-embedding:0.6b`.
+5. Récupérer le dépôt privé : `gh auth login` (GitHub.com, HTTPS, navigateur), puis
+   `mkdir -p ~/Developer && cd ~/Developer && gh repo clone mesrlne/jarvis && cd jarvis`.
+6. Installer Python et les dépendances : `uv sync`.
+7. Créer la configuration : `cp config.example.toml config.toml` (rien à modifier pour la mesure).
+8. Fabriquer les PDF de test, identiques à ceux du Mac perso :
+   `uv run python scripts/make_bench_pdfs.py ~/pdf-bench`.
+9. Lancer la mesure (5 à 10 minutes, ne pas utiliser l'Air pendant ce temps) :
+   `uv run jarvis bench --pdf-dir ~/pdf-bench --output ~/mesure-air.md`.
+10. Envoyer `~/mesure-air.md` au Mac perso (AirDrop), sans commiter depuis l'Air.
+
 ## Ensuite (avec Claude)
 
 - Enregistrer les deux rapports dans `docs/mesures/`.

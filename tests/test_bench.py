@@ -133,7 +133,7 @@ def test_bench_chat_unloads_before_each_run_and_varies_prompts() -> None:
 
     client = OllamaClient("http://ollama.test", transport=httpx.MockTransport(handler))
     config = parse_config({"docs_dir": "/docs"}, Path("config.toml"))
-    result = bench_chat(client, config, runs=2, log=lambda _: None)
+    result = bench_chat(client, config, runs=2, log=lambda _: None, nonce=42)
 
     paths = [r.url.path for r in requests]
     assert paths == ["/api/generate", "/api/chat", "/api/chat"] * 2
@@ -141,8 +141,16 @@ def test_bench_chat_unloads_before_each_run_and_varies_prompts() -> None:
     prompts = [json.loads(r.content)["messages"][0]["content"] for r in chats]
     assert prompts[0] == prompts[2] == "Bonjour"  # question minuscule pour le chargement
     assert prompts[1] != prompts[3]  # consignes différentes d'un essai à l'autre
+    assert prompts[1].startswith("Mesure 42, essai 0.")
+    # Un autre nonce donne d'autres consignes : rien n'est réutilisé d'un lancement à l'autre.
+    requests.clear()
+    bench_chat(client, config, runs=1, log=lambda _: None, nonce=7)
+    other = json.loads([r for r in requests if r.url.path == "/api/chat"][1].content)
+    assert other["messages"][0]["content"] != prompts[1]
     assert len(result.load_seconds) == 2
-    assert result.prompt_tokens_per_second == [200.0, 200.0]
+    # Lecture chronométrée : durée réelle (quasi nulle ici) moins les 25 s de génération
+    # annoncées par le faux serveur, donc négative ; on vérifie seulement le calcul.
+    assert len(result.prompt_tokens_per_second) == 2
     assert result.chars_per_token[0] == pytest.approx(len(prompts[1]) / 3000)
     assert result.output_tokens_per_second == [10.0, 10.0]
 

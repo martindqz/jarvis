@@ -191,16 +191,26 @@ def tokens_per_second(tokens: int, seconds: float) -> float:
 
 
 def bench_chat(
-    client: OllamaClient, config: Config, runs: int, log: Callable[[str], None]
+    client: OllamaClient,
+    config: Config,
+    runs: int,
+    log: Callable[[str], None],
+    nonce: int | None = None,
 ) -> ChatBench:
     """Mesure le modèle de chat en deux temps à chaque essai.
 
     1. Chargement à froid : on décharge le modèle, puis on chronomètre une question
        minuscule. On utilise le chronomètre plutôt que `load_duration`, car le moteur
        MLX d'Ollama compte la lecture de la première consigne dans le chargement.
-    2. Modèle chargé : une consigne d'environ 3 000 tokens et une réponse de 250 tokens,
-       mesurées avec les chiffres d'Ollama, justes une fois le modèle en mémoire.
+    2. Modèle chargé : une consigne d'environ 3 000 tokens et une réponse de 250 tokens.
+       La génération vient des chiffres d'Ollama ; la lecture est chronométrée (durée
+       totale moins génération), car Ollama peut réutiliser une lecture précédente et
+       annoncer alors une durée quasi nulle.
+
+    Chaque mesure utilise des consignes uniques (`nonce` tiré au hasard), pour
+    qu'aucune lecture ne soit réutilisée, même d'un lancement à l'autre.
     """
+    nonce = random.randrange(10**9) if nonce is None else nonce
     loads: list[float] = []
     prompt_tokens: list[int] = []
     prompt_speeds: list[float] = []
@@ -219,12 +229,12 @@ def bench_chat(
         )
         loads.append(time.perf_counter() - start)
 
-        # Un texte différent à chaque essai, pour qu'Ollama ne réutilise pas sa lecture précédente.
         prompt = (
-            f"Essai numéro {run_index}. Voici un document :\n\n"
-            f"{filler_text(PROMPT_TOKENS, seed=run_index)}\n\n"
+            f"Mesure {nonce}, essai {run_index}. Voici un document :\n\n"
+            f"{filler_text(PROMPT_TOKENS, seed=nonce + run_index)}\n\n"
             "Résume ce document en français, en environ 200 mots."
         )
+        start = time.perf_counter()
         result = client.chat(
             config.chat_model,
             prompt,
@@ -232,8 +242,9 @@ def bench_chat(
             num_predict=OUTPUT_TOKENS,
             keep_alive=config.keep_alive,
         )
+        reading_seconds = time.perf_counter() - start - result.output_seconds
         prompt_tokens.append(result.prompt_tokens)
-        prompt_speeds.append(tokens_per_second(result.prompt_tokens, result.prompt_seconds))
+        prompt_speeds.append(tokens_per_second(result.prompt_tokens, reading_seconds))
         output_speeds.append(tokens_per_second(result.output_tokens, result.output_seconds))
         chars_per_token.append(len(prompt) / result.prompt_tokens if result.prompt_tokens else 0.0)
     return ChatBench(loads, prompt_tokens, prompt_speeds, output_speeds, chars_per_token)
