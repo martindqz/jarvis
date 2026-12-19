@@ -45,5 +45,5 @@ Dans le Terminal de l'Air, branché sur secteur :
 
 ## Critères d'acceptation
 
-- [ ] Les deux rapports sont commités.
-- [ ] Les ADR 0002 et 0008 citent les chiffres mesurés.
+- [x] Les deux rapports sont commités.
+- [x] Les ADR 0002 et 0008 citent les chiffres mesurés.

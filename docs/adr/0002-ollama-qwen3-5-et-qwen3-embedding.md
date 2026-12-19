@@ -1,6 +1,6 @@
 # 0002 — Ollama, avec qwen3.5:9b pour le chat et qwen3-embedding:0.6b pour les embeddings
 
-- Statut : accepté (vitesses à confirmer par la mesure de l'étape 0)
+- Statut : accepté, vitesses mesurées le 2026-12-19 (voir « Mesures »)
 - Date : 2026-12-17
 
 ## Contexte
@@ -12,7 +12,7 @@
 ## Décision
 
 - **Moteur : Ollama**, installé sur les deux Macs (le Mac perso, un MacBook Air M5 de 16 Go, fait tourner les mêmes modèles pour le développement).
-- **Modèle de chat : `qwen3.5:9b`** (6,6 Go en q4_K_M).
+- **Modèle de chat : `qwen3.5:9b`**. Ollama installe la variante MLX (safetensors, nvfp4, 7,6 Go sur le disque).
   - Mode réflexion désactivé (`think: false`).
   - Contexte fixé à 8 192 tokens (`num_ctx`), car Ollama le limite à 4 096 par défaut sous 24 Go.
   - Déchargé après 30 minutes sans question (`keep_alive`).
@@ -21,11 +21,30 @@
 
 ## Conséquences
 
-- Vitesse estimée sur le M1 : environ 8 à 9 tokens/s en génération (extrapolation à partir de mesures sur M4, pas une mesure). L'étape 0 la mesure réellement.
+- Sur l'Air, une question type prend environ **50 secondes** (voir « Mesures ») : presque autant pour lire la consigne que pour écrire la réponse. C'est la limite principale de la v1. Pistes, à évaluer avec `jarvis eval` à l'étape 2 :
+  - envoyer moins de texte au modèle (passages plus courts ou moins nombreux) ;
+  - comparer avec `gemma4:e4b` et avec un tag GGUF de `qwen3.5:9b` ;
+  - afficher la réponse au fur et à mesure (streaming), pour que l'attente se voie moins.
 - Changer de modèle d'embeddings oblige à réindexer tous les documents.
 - `qwen3.5:9b` sera comparé à `gemma4:e4b` (plus rapide) et `gemma4:12b` (meilleur en français) avec `jarvis eval`.
 - Ollama ne sait pas servir de reranker : pas de reranker dans la v1 (voir ADR 0005).
 - Un bug MLX ouvert sur M1 (issue Ollama #18966, avec un modèle plus gros) est à surveiller ; repli possible sur un tag GGUF.
+
+## Mesures
+
+Mesuré avec `jarvis bench` (consigne d'environ 2 800 tokens, réponse de 250 tokens, moyenne de 3 essais). Rapports : `docs/mesures/2026-12-19-air-m1.md` et `docs/mesures/2026-12-17-mac-perso-m5.md`.
+
+| | Air M1 (serveur) | Mac perso M5 |
+|---|---|---|
+| Chargement à froid du modèle de chat | 4,4 s | 3,0 s |
+| Lecture de la consigne | 106 tokens/s | 688 tokens/s |
+| Génération | 11 tokens/s | 27 tokens/s |
+| Question type, modèle chargé | **~49 s** (26 s de lecture + 23 s d'écriture) | ~13 s |
+| Embeddings (passages d'environ 350 tokens) | 3,5 passages/s | 14,9 passages/s |
+
+- La génération sur le M1 est un peu meilleure que l'estimation (11 tokens/s au lieu de 8 à 9), mais la **lecture de la consigne est lente** (106 tokens/s) : c'est elle qui double le temps de réponse. Le M5 lit 6,5 fois plus vite.
+- Un token vaut environ **5,4 caractères** de français avec Qwen : le découpeur (ticket 09) utilise cette valeur.
+- Embeddings : 1 000 passages s'indexent en environ 5 minutes sur l'Air.
 
 ## Options écartées
 
