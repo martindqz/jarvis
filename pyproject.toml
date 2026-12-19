@@ -10,6 +10,7 @@ dependencies = [
     "docling>=2.159.1",
     "httpx>=0.29.0",
     # OCR d'Apple : n'existe que sur macOS (l'intégration continue tourne sous Linux).
+    "lancedb>=0.42.1",
     "ocrmac>=1.0.1; sys_platform == 'darwin'",
     # Dépendances de Docling, déclarées ici pour choisir leur source sous Linux (voir plus bas).
     "torch>=2.2.2",
@@ -36,6 +37,7 @@ torchvision = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
 
 [dependency-groups]
 dev = [
+    "pyarrow-stubs>=26.0.1.20261216",
     "pyright>=1.1.414",
     "pytest>=9.2.0",
     "reportlab>=5.1.3",

@@ -43,6 +43,9 @@ class ReadError(Exception):
     """Le document ne peut pas être lu."""
 
 
+# Longueur maximale des détails techniques dans un message d'erreur.
+MAX_ERROR_DETAILS = 120
+
 # Étiquettes de Docling transformées en titres ; les tableaux sont traités à part.
 _HEADING_LABELS = {"title", "section_header"}
 # Étiquettes ignorées : en-têtes et pieds de page répétés, images sans texte, sommaire.
@@ -123,6 +126,8 @@ class DocumentReader:
             raise ReadError(f"Impossible de lire {path.name} : {error}") from error
         if result.status not in (ConversionStatus.SUCCESS, ConversionStatus.PARTIAL_SUCCESS):
             details = "; ".join(e.error_message for e in result.errors) or "raison inconnue"
+            if len(details) > MAX_ERROR_DETAILS:  # les messages de Docling sont très longs
+                details = details[:MAX_ERROR_DETAILS] + "…"
             raise ReadError(
                 f"Impossible de lire {path.name} (PDF abîmé ou protégé par un mot de passe ?) : "
                 f"{details}"

@@ -1,7 +1,7 @@
 """Point d'entrée de la commande `jarvis`.
 
 On utilise `argparse`, de la bibliothèque standard : aucune dépendance de plus,
-et il gère très bien les sous-commandes (`guard`, `bench`, puis `index`, `search`, `ask`…).
+et il gère très bien les sous-commandes (`guard`, `bench`, `index`, puis `search`, `ask`…).
 """
 
 import argparse
@@ -60,7 +60,52 @@ def build_parser() -> argparse.ArgumentParser:
     bench_parser.add_argument(
         "--output", type=Path, help="enregistre aussi le rapport dans ce fichier"
     )
+
+    commands.add_parser(
+        "index",
+        help="indexe les PDF du dossier des documents",
+        description=(
+            "Lit les PDF du dossier des documents (docs_dir), les découpe en passages et "
+            "remplit l'index. Seuls les documents nouveaux ou modifiés sont relus ; les "
+            "documents disparus sont retirés. Ollama doit être lancé."
+        ),
+    )
     return parser
+
+
+def _index() -> int:
+    # Imports tardifs : Docling et LanceDB sont lourds, inutile de les charger pour `--help`.
+    from jarvis.indexer import INDEX_DIRNAME, REGISTRY_FILENAME, format_summary, index_folder
+    from jarvis.ollama_client import OllamaClient
+    from jarvis.reader import DocumentReader
+    from jarvis.registry import DocumentRegistry
+    from jarvis.store import ChunkStore
+
+    def log(message: str) -> None:
+        print(message, file=sys.stderr)
+
+    try:
+        config = load_config()
+        client = OllamaClient(config.ollama_host)
+        store = ChunkStore(config.data_dir / INDEX_DIRNAME)
+        registry = DocumentRegistry(config.data_dir / REGISTRY_FILENAME)
+        try:
+            summary = index_folder(
+                config.docs_dir,
+                registry=registry,
+                store=store,
+                reader=DocumentReader(),
+                embedder=lambda texts: client.embed(config.embedding_model, texts),
+                target_tokens=config.chunk_target_tokens,
+                log=log,
+            )
+        finally:
+            registry.close()
+    except (ConfigError, OllamaError, FileNotFoundError) as error:
+        print(error, file=sys.stderr)
+        return 1
+    print(format_summary(summary, store.count()))
+    return 1 if summary.errors else 0
 
 
 def _bench(pdf_dir: Path | None, runs: int, output: Path | None) -> int:
@@ -92,6 +137,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.command == "guard":
         return guard.install_hooks() if args.install else guard.run_guard()
+    if args.command == "index":
+        return _index()
     if args.command == "bench":
         return _bench(args.pdf_dir, args.runs, args.output)
     parser.print_help()

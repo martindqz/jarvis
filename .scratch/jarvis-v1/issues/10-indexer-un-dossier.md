@@ -20,8 +20,8 @@ Blocked by: 02, 09
 
 ## Critères d'acceptation
 
-- [ ] Tests avec un faux modèle d'embeddings (vecteurs déterministes) et un dossier temporaire : premier index, relance sans changement, document modifié, document supprimé, document en erreur.
-- [ ] Essai manuel sur quelques PDF publics avec le vrai modèle.
+- [x] Tests avec un faux modèle d'embeddings (vecteurs déterministes) et un dossier temporaire : premier index, relance sans changement, document modifié, document supprimé, document en erreur.
+- [x] Essai manuel avec le vrai modèle (PDF inventés : contrat de test et PDF de `jarvis bench`). À refaire sur des PDF publics avec le corpus de démo (étape 2).
 
 ## Hors périmètre
 
