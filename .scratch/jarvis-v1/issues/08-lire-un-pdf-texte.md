@@ -17,8 +17,8 @@ Transformer un PDF qui contient du texte en une liste d'éléments, chacun avec 
 
 ## Critères d'acceptation
 
-- [ ] Tests sur un petit PDF de test de 2 ou 3 pages, dans `tests/fixtures/` (généré par le test ou document public), avec un titre, des paragraphes et un tableau.
-- [ ] Les numéros de page sont exacts.
+- [x] Tests sur un petit PDF de test de 2 ou 3 pages, dans `tests/fixtures/` (généré par le test ou document public), avec un titre, des paragraphes et un tableau.
+- [x] Les numéros de page sont exacts.
 
 ## Hors périmètre
 

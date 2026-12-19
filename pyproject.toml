@@ -38,6 +38,7 @@ torchvision = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
 dev = [
     "pyright>=1.1.414",
     "pytest>=9.2.0",
+    "reportlab>=5.1.3",
     "ruff>=0.17.7",
 ]
 
@@ -59,3 +60,13 @@ strict = ["src"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = ["-ra"]
+# Permet aux tests d'importer `tests.pdf_factory`.
+pythonpath = ["."]
+# Avertissements internes à Docling (il utilise lui-même ses anciens réglages) : rien à corriger chez nous.
+filterwarnings = [
+    "ignore::DeprecationWarning:docling.*",
+    "ignore:`force_full_page_ocr` is deprecated:DeprecationWarning",
+]
+markers = [
+    "docling: fait tourner le vrai Docling (modèles téléchargés au premier lancement, plus lent)",
+]
