@@ -69,6 +69,9 @@ def test_read_machine_info() -> None:
     [
         ("total = 2048.00M  used = 910.38M  free = 1137.62M  (encrypted)", 910.38),
         ("total = 4.00G  used = 1.50G  free = 2.50G  (encrypted)", 1536.0),
+        ("total = 0,00M  used = 0,00M  free = 0,00M  (encrypted)", 0.0),
+        ("total = 2048,00M  used = 512,50M  free = 1535,50M  (encrypted)", 512.5),
+        ("total = 1024.00K  used = 512.00K  free = 512.00K", 0.5),
     ],
 )
 def test_parse_swap_used_mb(text: str, expected: float) -> None:

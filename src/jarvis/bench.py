@@ -15,6 +15,7 @@ sont fournis par l'utilisateur (documents publics).
 Le rapport ne contient pas le nom de la machine, qui peut contenir un prénom.
 """
 
+import os
 import random
 import re
 import resource
@@ -112,7 +113,10 @@ Runner = Callable[[Sequence[str]], str]
 
 
 def _run(command: Sequence[str]) -> str:
-    return subprocess.run(command, check=True, capture_output=True, text=True).stdout.strip()
+    # Réglages régionaux neutres : en français, `sysctl` écrirait « 0,00M » au lieu de « 0.00M ».
+    env = {**os.environ, "LC_ALL": "C"}
+    result = subprocess.run(command, check=True, capture_output=True, text=True, env=env)
+    return result.stdout.strip()
 
 
 def filler_text(approx_tokens: int, seed: int = 0) -> str:
@@ -152,11 +156,12 @@ def read_machine_info(run: Runner = _run) -> MachineInfo:
 
 def parse_swap_used_mb(swapusage: str) -> float:
     """Extrait le swap utilisé (en Mo) de la sortie de `sysctl vm.swapusage`."""
-    match = re.search(r"used = ([\d.]+)([MG])", swapusage)
+    # Accepte aussi la virgule décimale (« 0,00M ») des réglages régionaux français.
+    match = re.search(r"used = ([\d.,]+)([KMG])", swapusage)
     if match is None:
         raise ValueError(f"Sortie de vm.swapusage inattendue : {swapusage!r}")
-    value = float(match.group(1))
-    return value * 1024 if match.group(2) == "G" else value
+    value = float(match.group(1).replace(",", "."))
+    return value * {"K": 1 / 1024, "M": 1, "G": 1024}[match.group(2)]
 
 
 @dataclass(frozen=True)
