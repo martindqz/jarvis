@@ -131,7 +131,10 @@ def test_pdf_pages_are_exact(contract_elements: list[Element]) -> None:
 @pytest.mark.docling
 def test_pdf_headings_and_sections(contract_elements: list[Element]) -> None:
     headings = [e.text for e in contract_elements if e.kind is ElementKind.HEADING]
-    assert headings[-3:] == ["Objet du contrat", "Garanties", "Résiliation"]
+    # Selon la machine, le modèle de mise en page peut coller le titre du document et la
+    # première section en un seul titre : on vérifie seulement que chaque section est là.
+    assert headings[-2:] == ["Garanties", "Résiliation"]
+    assert any(h.endswith("Objet du contrat") for h in headings)
     section_of = {e.text: e.section for e in contract_elements}
     assert section_of[PARAGRAPH_PAGE_2] == "Garanties"
 

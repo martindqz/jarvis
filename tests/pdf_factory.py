@@ -34,6 +34,7 @@ def make_contract_pdf(path: Path) -> Path:
     table.setStyle(TableStyle([("GRID", (0, 0), (-1, -1), 0.5, colors.black)]))
     story = [
         Paragraph("Contrat d'assurance automobile", styles["Title"]),
+        Spacer(1, 36),  # bien séparer le titre de la section : sinon Docling peut les fusionner
         Paragraph("Objet du contrat", styles["Heading1"]),
         Paragraph(PARAGRAPH_PAGE_1, styles["BodyText"]),
         PageBreak(),
