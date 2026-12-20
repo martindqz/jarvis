@@ -6,6 +6,7 @@ et il gère très bien les sous-commandes (`guard`, `bench`, `index`, `search`, 
 
 import argparse
 import sys
+import time
 from collections.abc import Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -65,7 +66,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--output", type=Path, help="enregistre aussi le rapport dans ce fichier"
     )
 
-    commands.add_parser(
+    index_parser = commands.add_parser(
         "index",
         help="indexe les documents (PDF, PPTX, images) du dossier des documents",
         description=(
@@ -73,6 +74,12 @@ def build_parser() -> argparse.ArgumentParser:
             "remplit l'index. Seuls les documents nouveaux ou modifiés sont relus ; les "
             "documents disparus sont retirés. Ollama doit être lancé."
         ),
+    )
+    index_parser.add_argument(
+        "--every",
+        type=int,
+        metavar="SECONDES",
+        help="recommence toutes les SECONDES secondes, sans s'arrêter (indexeur en service)",
     )
 
     search_parser = commands.add_parser(
@@ -133,7 +140,7 @@ def _log(message: str) -> None:
     print(message, file=sys.stderr)
 
 
-def _index() -> int:
+def _index(every: int | None) -> int:
     # Imports tardifs : Docling et LanceDB sont lourds, inutile de les charger pour `--help`.
     from jarvis.indexer import format_summary, index_folder
     from jarvis.reader import DocumentReader
@@ -141,23 +148,34 @@ def _index() -> int:
 
     try:
         services = open_services(load_config())
+    except ConfigError as error:
+        print(error, file=sys.stderr)
+        return 1
+    reader = DocumentReader()  # gardé d'un passage à l'autre : Docling n'est chargé qu'une fois
+    while True:
         try:
             summary = index_folder(
                 services.config.docs_dir,
                 registry=services.registry,
                 store=services.store,
-                reader=DocumentReader(),
+                reader=reader,
                 embedder=services.embedder,
                 target_tokens=services.config.chunk_target_tokens,
                 log=_log,
             )
-        finally:
-            services.registry.close()
-    except (ConfigError, OllamaError, FileNotFoundError) as error:
-        print(error, file=sys.stderr)
-        return 1
-    print(format_summary(summary, services.store.count()))
-    return 1 if summary.errors else 0
+        except (OllamaError, FileNotFoundError) as error:
+            print(error, file=sys.stderr)
+            if every is None:
+                return 1
+        else:
+            changed = summary.added or summary.updated or summary.removed or summary.errors
+            if every is None or changed:
+                print(format_summary(summary, services.store.count()), flush=True)
+            if every is None:
+                return 1 if summary.errors else 0
+        # Indexeur en service : on revérifie le dossier régulièrement. Un document
+        # inchangé ne coûte que le calcul de son empreinte.
+        time.sleep(every)
 
 
 def _search(question: str, folders: list[str] | None) -> int:
@@ -255,7 +273,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.command == "guard":
         return guard.install_hooks() if args.install else guard.run_guard()
     if args.command == "index":
-        return _index()
+        return _index(args.every)
     if args.command == "serve":
         return _serve()
     if args.command == "search":

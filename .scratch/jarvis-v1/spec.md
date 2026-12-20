@@ -100,19 +100,27 @@ Aucun document, aucune donnée et aucune configuration locale n'entre dans le d�
 
 ## Ordre de construction
 
-| Étape | Contenu | Tickets |
-|---|---|---|
-| 0 | Socle du dépôt (uv, ruff, pyright, pytest, CI, garde-fou, configuration) et mesure sur l'Air | 01 à 07 |
-| 1 | Squelette en ligne de commande : PDF texte → passages → embeddings → LanceDB → `jarvis ask` avec citations | 08 à 12 |
-| 2 | Corpus de démo, questions-tests, `jarvis eval` | à découper |
-| 3 | Lecture complète : OCR, PPTX, images, tableaux | à découper |
-| 4 | Recherche hybride, 3 protections, longueur, reformulation, comparaison des modèles | à découper |
-| 5 | Interface web complète et mot de passe ; puis dépôt rendu public après scan | à découper |
-| 6 | Indexeur en service et surveillance du dossier | à découper |
-| 7 | Mise en serveur de l'Air : services, FileVault, veille, Syncthing, `jarvis.local`, déploiement | à découper |
-| 8 | Finitions portfolio : README FR et EN (accroche technique : RAG local, Ollama/Qwen, Docling + OCR, recherche hybride LanceDB, citations ; pile technique ; feuille de route), GIF, schéma, résultats, limites connues | à découper |
+| Étape | Contenu | Tickets | Avancement |
+|---|---|---|---|
+| 0 | Socle du dépôt (uv, ruff, pyright, pytest, CI, garde-fou, configuration) et mesure sur l'Air | 01 à 07 | fait |
+| 1 | Squelette en ligne de commande : PDF texte → passages → embeddings → LanceDB → `jarvis ask` avec citations | 08 à 12 | fait |
+| 2 | Corpus de démo, questions-tests, `jarvis eval` | à découper | à faire (demande les PDF publics du corpus) |
+| 3 | Lecture complète : OCR, PPTX, images, tableaux | sans ticket | fait |
+| 4 | Recherche hybride, 3 protections, longueur, reformulation, comparaison des modèles | 11, 12 | fait, sauf réglage du seuil et comparaison des modèles (demandent l'étape 2) |
+| 5 | Interface web complète et mot de passe ; puis dépôt rendu public après scan | sans ticket | interface faite ; passage en public à faire |
+| 6 | Indexeur en service et surveillance du dossier | à découper | simplifié : `jarvis index --every N` ; le service macOS vient avec l'étape 7 |
+| 7 | Mise en serveur de l'Air : services, FileVault, veille, Syncthing, `jarvis.local`, déploiement | à découper | à faire (sur l'Air) |
+| 8 | Finitions portfolio : README FR et EN (accroche technique : RAG local, Ollama/Qwen, Docling + OCR, recherche hybride LanceDB, citations ; pile technique ; feuille de route), GIF, schéma, résultats, limites connues | à découper | README FR et capture faits ; le reste après l'étape 2 |
 
 Les étapes 2 à 8 seront découpées en tickets quand on y arrivera : les mesures et les premiers chiffres changeront des détails.
+
+### Simplifications décidées pour tenir les délais
+
+Pour avoir une version montrable rapidement, les étapes 3 à 5 ont été faites sans tickets séparés (le détail est dans les messages de commit), et :
+
+- **Surveillance du dossier** : pas de surveillance en direct des fichiers. L'indexeur relit le dossier à intervalle régulier (`jarvis index --every 300`). Un document inchangé ne coûte que le calcul de son empreinte, donc ce passage régulier reste léger. Un document déposé est interrogeable au plus tard quelques minutes après.
+- **Réindexer depuis la page « Documents »** : remplacé par `jarvis index` ; la page « Documents » montre l'état et les erreurs.
+- **Questions-tests** : 15 au lieu de 30 pour la première évaluation.
 
 ## Critères de réussite de la v1
 

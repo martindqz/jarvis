@@ -207,3 +207,12 @@ def test_run_guard_blocks_on_invalid_config(
     monkeypatch.setenv(CONFIG_ENV_VAR, str(config))
     monkeypatch.chdir(repo)
     assert run_guard() == 1
+
+
+def test_readme_images_are_allowed_but_small() -> None:
+    ok = StagedFile("docs/images/interface.jpg", b"x" * 1000)
+    assert check_files([ok], set()) == []
+    big = StagedFile("docs/images/interface.png", b"x" * 2_000_000)
+    assert [v.rule for v in check_files([big], set())] == ["illustration trop grosse"]
+    pdf = StagedFile("docs/images/scan.pdf", b"x")
+    assert [v.rule for v in check_files([pdf], set())] == ["document hors de demo/"]

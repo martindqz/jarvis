@@ -31,6 +31,9 @@ DOCUMENT_EXTENSIONS = frozenset(
 DEMO_DIR = "demo"
 FIXTURES_DIR = "tests/fixtures"
 FIXTURE_MAX_BYTES = 1_000_000
+# Illustrations du README (captures d'écran faites sur le corpus de démo ou de test).
+IMAGES_DIR = "docs/images"
+IMAGE_EXTENSIONS = frozenset({".png", ".jpg", ".jpeg"})
 MAX_FILE_BYTES = 5_000_000
 # Un nom de document plus court (« scan », « devis ») est trop banal pour servir
 # de terme privé : il bloquerait des commits sans raison.
@@ -114,7 +117,18 @@ def check_file(
     in_demo = path.parts[0] == DEMO_DIR
     in_fixtures = staged.path.startswith(f"{FIXTURES_DIR}/")
 
-    if path.suffix.lower() in DOCUMENT_EXTENSIONS and not in_demo:
+    in_images = staged.path.startswith(f"{IMAGES_DIR}/") and path.suffix.lower() in IMAGE_EXTENSIONS
+
+    if in_images and size > FIXTURE_MAX_BYTES:
+        violations.append(
+            Violation(
+                staged.path,
+                "illustration trop grosse",
+                f"{size / 1e6:.1f} Mo (maximum {FIXTURE_MAX_BYTES / 1e6:.0f} Mo "
+                f"dans {IMAGES_DIR}/)",
+            )
+        )
+    elif path.suffix.lower() in DOCUMENT_EXTENSIONS and not in_demo and not in_images:
         if not in_fixtures:
             violations.append(
                 Violation(
