@@ -9,6 +9,8 @@ Les réponses d'Ollama contiennent des mesures de temps en **nanosecondes** :
 (lecture de la consigne), `eval_count` / `eval_duration` (génération).
 """
 
+import json
+from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import Any
 
@@ -102,6 +104,52 @@ class OllamaClient:
             output_tokens=int(data.get("eval_count", 0)),
             output_seconds=data.get("eval_duration", 0) / NANOSECONDS,
         )
+
+    def chat_stream(
+        self,
+        model: str,
+        messages: list[dict[str, str]],
+        *,
+        num_ctx: int,
+        num_predict: int,
+        keep_alive: str,
+    ) -> Iterator[str]:
+        """Envoie une conversation au modèle de chat et renvoie sa réponse morceau par morceau.
+
+        Ollama envoie une ligne JSON par morceau de texte : on peut afficher la
+        réponse au fur et à mesure, sans attendre la fin.
+        """
+        payload = {
+            "model": model,
+            "messages": messages,
+            "stream": True,
+            "think": False,
+            "keep_alive": keep_alive,
+            "options": {"num_ctx": num_ctx, "num_predict": num_predict},
+        }
+        try:
+            with self._http.stream("POST", "/api/chat", json=payload) as response:
+                if response.status_code != 200:
+                    response.read()
+                    raise OllamaError(
+                        f"Ollama a répondu {response.status_code} sur /api/chat : {response.text}"
+                    )
+                for line in response.iter_lines():
+                    if not line.strip():
+                        continue
+                    data = json.loads(line)
+                    if "error" in data:
+                        raise OllamaError(f"Erreur d'Ollama : {data['error']}")
+                    piece = str(data.get("message", {}).get("content", ""))
+                    if piece:
+                        yield piece
+                    if data.get("done"):
+                        return
+        except httpx.HTTPError as error:
+            raise OllamaError(
+                f"Ollama injoignable ({self._http.base_url}) : {error}. "
+                "Est-il lancé ? (brew services start ollama)"
+            ) from None
 
     def embed(self, model: str, texts: list[str]) -> list[list[float]]:
         """Calcule les embeddings d'une liste de textes."""

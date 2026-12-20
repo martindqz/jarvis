@@ -21,7 +21,7 @@ DEFAULT_CONFIG_FILENAME = "config.toml"
 
 # Valeurs utilisées quand une clé est absente du fichier.
 # `docs_dir` n'en a pas : il est obligatoire.
-DEFAULTS: dict[str, str | int] = {
+DEFAULTS: dict[str, str | int | float] = {
     "data_dir": "~/Library/Application Support/Jarvis",
     "ollama_host": "http://127.0.0.1:11434",
     "chat_model": "qwen3.5:9b",
@@ -30,6 +30,10 @@ DEFAULTS: dict[str, str | int] = {
     "keep_alive": "30m",
     "chunk_target_tokens": 350,
     "private_terms_file": "~/.config/jarvis/termes-prives.txt",
+    "relevance_threshold": 0.45,
+    "web_host": "127.0.0.1",
+    "web_port": 8000,
+    "web_password": "",
 }
 REQUIRED_KEYS = ("docs_dir",)
 KNOWN_KEYS = frozenset(DEFAULTS) | frozenset(REQUIRED_KEYS)
@@ -59,6 +63,13 @@ class Config:
     """Taille visée d'un passage, en tokens."""
     private_terms_file: Path
     """Liste des termes privés du garde-fou, hors du dépôt."""
+    relevance_threshold: float
+    """Similarité minimale (0 à 1) du meilleur passage pour appeler le modèle (ADR 0006)."""
+    web_host: str
+    """Adresse d'écoute du serveur web : 127.0.0.1 (ce Mac seulement) ou 0.0.0.0 (réseau local)."""
+    web_port: int
+    web_password: str
+    """Mot de passe de l'interface web ; vide = pas de mot de passe (ce Mac seulement)."""
 
 
 def resolve_config_path() -> Path:
@@ -110,6 +121,10 @@ def parse_config(raw: dict[str, Any], source: Path) -> Config:
         keep_alive=reader.text("keep_alive"),
         chunk_target_tokens=reader.positive_int("chunk_target_tokens"),
         private_terms_file=reader.path("private_terms_file"),
+        relevance_threshold=reader.unit_float("relevance_threshold"),
+        web_host=reader.text("web_host"),
+        web_port=reader.positive_int("web_port"),
+        web_password=reader.optional_text("web_password"),
     )
 
 
@@ -132,6 +147,18 @@ class _Reader:
             f"Valeur invalide dans {self._source} : « {key} » doit être {expected} "
             f"(reçu : {value!r})."
         )
+
+    def optional_text(self, key: str) -> str:
+        value = self._value(key)
+        if not isinstance(value, str):
+            raise self._invalid(key, "un texte", value)
+        return value
+
+    def unit_float(self, key: str) -> float:
+        value = self._value(key)
+        if isinstance(value, bool) or not isinstance(value, int | float) or not 0 <= value <= 1:
+            raise self._invalid(key, "un nombre entre 0 et 1", value)
+        return float(value)
 
     def text(self, key: str) -> str:
         value = self._value(key)

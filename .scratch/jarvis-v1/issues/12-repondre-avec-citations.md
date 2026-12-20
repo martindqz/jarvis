@@ -18,9 +18,13 @@ Fermer la boucle du squelette : une question, une réponse en français avec des
 
 ## Critères d'acceptation
 
-- [ ] Tests avec un faux modèle de chat : construction des consignes, extraction des citations, citation invalide, réponse convenue « je ne trouve pas ».
-- [ ] Essai manuel sur les PDF publics : la réponse cite la bonne page.
+- [x] Tests avec un faux modèle de chat : construction des consignes, extraction des citations, citation invalide, réponse convenue « je ne trouve pas ».
+- [x] Essai manuel sur les PDF publics : la réponse cite la bonne page.
 
 ## Hors périmètre
 
 Seuil de pertinence, refus complet et documents proches, longueur automatique, reformulation des questions de suivi (étape 4) ; interface web (étape 5).
+
+## Réalisé
+
+Fait en avance sur l'étape 4 pour gagner du temps : recherche hybride (sens + mots-clés, fusion RRF), seuil de pertinence, refus avec documents proches, reformulation des questions de suivi. Essai manuel sur les PDF inventés de l'essai du ticket 10 ; à refaire sur le corpus de démo (étape 2).

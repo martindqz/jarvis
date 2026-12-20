@@ -26,8 +26,6 @@ from jarvis.store import ChunkStore
 
 SUPPORTED_EXTENSIONS = {".pdf"}  # PPTX et images : étape 3
 EMBEDDING_BATCH = 16
-INDEX_DIRNAME = "index"
-REGISTRY_FILENAME = "jarvis.sqlite3"
 
 
 class Reader(Protocol):
@@ -137,6 +135,9 @@ def index_folder(
             store.delete_document(record.path)
             registry.remove(record.path)
             summary.removed.append(record.path)
+
+    if summary.added or summary.updated or summary.removed:
+        store.rebuild_text_index()
     return summary
 
 

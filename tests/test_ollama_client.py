@@ -79,3 +79,37 @@ def test_unreachable_server_raises() -> None:
     client = OllamaClient("http://ollama.test", transport=httpx.MockTransport(refuse))
     with pytest.raises(OllamaError, match="injoignable"):
         client.version()
+
+
+def test_chat_stream_yields_pieces_until_done() -> None:
+    lines = [
+        {"message": {"content": "Bon"}, "done": False},
+        {"message": {"content": "jour"}, "done": False},
+        {"message": {"content": ""}, "done": True},
+    ]
+    body = "\n".join(json.dumps(line) for line in lines)
+    requests: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        return httpx.Response(200, text=body)
+
+    client = OllamaClient("http://ollama.test", transport=httpx.MockTransport(handler))
+    messages = [{"role": "user", "content": "Salut"}]
+    pieces = list(
+        client.chat_stream("qwen3.5:9b", messages, num_ctx=8192, num_predict=600, keep_alive="30m")
+    )
+    assert pieces == ["Bon", "jour"]
+    sent = json.loads(requests[0].content)
+    assert sent["stream"] is True
+    assert sent["think"] is False
+    assert sent["messages"] == messages
+
+
+def test_chat_stream_error_line_raises() -> None:
+    transport = httpx.MockTransport(
+        lambda _: httpx.Response(200, text=json.dumps({"error": "modèle absent"}))
+    )
+    client = OllamaClient("http://ollama.test", transport=transport)
+    with pytest.raises(OllamaError, match="modèle absent"):
+        list(client.chat_stream("x", [], num_ctx=1, num_predict=1, keep_alive="1m"))

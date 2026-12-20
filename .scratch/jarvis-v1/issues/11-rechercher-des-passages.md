@@ -16,9 +16,13 @@ Voir ce que la recherche trouve, avant même de faire intervenir le modèle de c
 
 ## Critères d'acceptation
 
-- [ ] Tests avec un faux modèle d'embeddings : ordre des résultats, filtre par dossier, sous-dossiers inclus, index vide.
-- [ ] Essai manuel sur les PDF publics de l'essai du ticket 10.
+- [x] Tests avec un faux modèle d'embeddings : ordre des résultats, filtre par dossier, sous-dossiers inclus, index vide.
+- [x] Essai manuel sur les PDF publics de l'essai du ticket 10.
 
 ## Hors périmètre
 
 Recherche hybride et seuil de pertinence (étape 4).
+
+## Réalisé
+
+Fait en avance sur l'étape 4 pour gagner du temps : recherche hybride (sens + mots-clés, fusion RRF), seuil de pertinence, refus avec documents proches, reformulation des questions de suivi. Essai manuel sur les PDF inventés de l'essai du ticket 10 ; à refaire sur le corpus de démo (étape 2).

@@ -1,17 +1,21 @@
 """Point d'entrée de la commande `jarvis`.
 
 On utilise `argparse`, de la bibliothèque standard : aucune dépendance de plus,
-et il gère très bien les sous-commandes (`guard`, `bench`, `index`, puis `search`, `ask`…).
+et il gère très bien les sous-commandes (`guard`, `bench`, `index`, `search`, `ask`, `serve`).
 """
 
 import argparse
 import sys
 from collections.abc import Sequence
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from jarvis import __version__, guard
 from jarvis.config import ConfigError, load_config
 from jarvis.ollama_client import OllamaError
+
+if TYPE_CHECKING:
+    from jarvis.answer import Done
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -70,42 +74,129 @@ def build_parser() -> argparse.ArgumentParser:
             "documents disparus sont retirés. Ollama doit être lancé."
         ),
     )
+
+    search_parser = commands.add_parser(
+        "search",
+        help="montre les passages trouvés pour une question, sans le modèle de chat",
+        description="Recherche hybride (sens + mots-clés) des 5 passages les plus pertinents.",
+    )
+    search_parser.add_argument("question")
+    search_parser.add_argument(
+        "--folder",
+        action="append",
+        dest="folders",
+        help="ne chercher que dans ce dossier thématique (sous-dossiers compris) ; répétable",
+    )
+
+    ask_parser = commands.add_parser(
+        "ask",
+        help="pose une question : réponse en français avec les sources citées",
+        description="Cherche les passages pertinents puis fait répondre le modèle de chat.",
+    )
+    ask_parser.add_argument("question")
+    ask_parser.add_argument(
+        "--folder",
+        action="append",
+        dest="folders",
+        help="ne chercher que dans ce dossier thématique (sous-dossiers compris) ; répétable",
+    )
     return parser
+
+
+def _log(message: str) -> None:
+    print(message, file=sys.stderr)
 
 
 def _index() -> int:
     # Imports tardifs : Docling et LanceDB sont lourds, inutile de les charger pour `--help`.
-    from jarvis.indexer import INDEX_DIRNAME, REGISTRY_FILENAME, format_summary, index_folder
-    from jarvis.ollama_client import OllamaClient
+    from jarvis.indexer import format_summary, index_folder
     from jarvis.reader import DocumentReader
-    from jarvis.registry import DocumentRegistry
-    from jarvis.store import ChunkStore
-
-    def log(message: str) -> None:
-        print(message, file=sys.stderr)
+    from jarvis.services import open_services
 
     try:
-        config = load_config()
-        client = OllamaClient(config.ollama_host)
-        store = ChunkStore(config.data_dir / INDEX_DIRNAME)
-        registry = DocumentRegistry(config.data_dir / REGISTRY_FILENAME)
+        services = open_services(load_config())
         try:
             summary = index_folder(
-                config.docs_dir,
-                registry=registry,
-                store=store,
+                services.config.docs_dir,
+                registry=services.registry,
+                store=services.store,
                 reader=DocumentReader(),
-                embedder=lambda texts: client.embed(config.embedding_model, texts),
-                target_tokens=config.chunk_target_tokens,
-                log=log,
+                embedder=services.embedder,
+                target_tokens=services.config.chunk_target_tokens,
+                log=_log,
             )
         finally:
-            registry.close()
+            services.registry.close()
     except (ConfigError, OllamaError, FileNotFoundError) as error:
         print(error, file=sys.stderr)
         return 1
-    print(format_summary(summary, store.count()))
+    print(format_summary(summary, services.store.count()))
     return 1 if summary.errors else 0
+
+
+def _search(question: str, folders: list[str] | None) -> int:
+    from jarvis.search import format_results, hybrid_search
+    from jarvis.services import open_services
+
+    try:
+        services = open_services(load_config())
+        results = hybrid_search(services.store, services.embedder, question, folders=folders)
+    except (ConfigError, OllamaError) as error:
+        print(error, file=sys.stderr)
+        return 1
+    print(format_results(results))
+    return 0
+
+
+def _ask(question: str, folders: list[str] | None) -> int:
+    from jarvis.answer import Done, Reformulated, Sources, Token, answer_question
+    from jarvis.services import open_services
+
+    try:
+        services = open_services(load_config())
+        sources: list[str] = []
+        for event in answer_question(
+            question,
+            store=services.store,
+            embedder=services.embedder,
+            chat=services.chat,
+            relevance_threshold=services.config.relevance_threshold,
+            folders=folders,
+        ):
+            match event:
+                case Reformulated(question=standalone):
+                    _log(f"(question reformulée : {standalone})")
+                case Sources(results=results):
+                    sources = [f"{r.document_path}, page {r.page}" for r in results]
+                case Token(text=text):
+                    print(text, end="", flush=True)
+                case Done() as done:
+                    _print_done(done, sources)
+    except (ConfigError, OllamaError) as error:
+        print(error, file=sys.stderr)
+        return 1
+    return 0
+
+
+def _print_done(done: "Done", sources: list[str]) -> None:
+    if done.refused:
+        if not sources:  # refus avant le modèle : rien n'a encore été affiché
+            print(done.answer)
+        else:
+            print("\n\n(Aucune citation valide : réponse traitée comme « je ne trouve pas ».)")
+        if done.nearest:
+            print("\nDocuments les plus proches :")
+            for path in done.nearest:
+                print(f"  - {path}")
+    else:
+        print("\n\nSources :")
+        for number in done.cited:
+            print(f"  [{number}] {sources[number - 1]}")
+    if done.invalid:
+        numbers = ", ".join(f"[{n}]" for n in done.invalid)
+        print(f"Citations invalides ignorées : {numbers}")
+    sys.stdout.flush()  # la sortie standard passe avant les temps, écrits sur stderr
+    _log(f"(recherche : {done.search_seconds:.1f} s, réponse : {done.answer_seconds:.1f} s)")
 
 
 def _bench(pdf_dir: Path | None, runs: int, output: Path | None) -> int:
@@ -139,6 +230,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         return guard.install_hooks() if args.install else guard.run_guard()
     if args.command == "index":
         return _index()
+    if args.command == "search":
+        return _search(args.question, args.folders)
+    if args.command == "ask":
+        return _ask(args.question, args.folders)
     if args.command == "bench":
         return _bench(args.pdf_dir, args.runs, args.output)
     parser.print_help()
