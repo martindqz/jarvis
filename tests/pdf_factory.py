@@ -49,3 +49,35 @@ def make_contract_pdf(path: Path) -> Path:
     # `invariant` : PDF identique d'un lancement à l'autre (pas de date de création).
     SimpleDocTemplate(str(path), pagesize=A4, invariant=1).build(story)
     return path
+
+
+def make_scanned_pdf(source_pdf: Path, path: Path) -> Path:
+    """Un « scan » : les pages du PDF transformées en images, sans texte."""
+    import io
+
+    from PIL import Image
+
+    from jarvis.pdf_pages import page_count, render_page_png
+
+    images = [
+        Image.open(io.BytesIO(render_page_png(source_pdf, page, 200))).convert("RGB")
+        for page in range(1, page_count(source_pdf) + 1)
+    ]
+    images[0].save(path, save_all=True, append_images=images[1:], resolution=200)
+    return path
+
+
+def make_slides(path: Path) -> Path:
+    """Une présentation PowerPoint fictive de 2 diapos."""
+    from pptx import Presentation
+
+    presentation = Presentation()
+    for title, body in [
+        ("Chapitre 1 : les contrats", "Un contrat lie deux parties."),
+        ("Chapitre 2 : la franchise", "La franchise reste à la charge de l'assuré."),
+    ]:
+        slide = presentation.slides.add_slide(presentation.slide_layouts[1])
+        slide.shapes.title.text = title  # type: ignore[union-attr]
+        slide.placeholders[1].text = body  # type: ignore[attr-defined]
+    presentation.save(str(path))
+    return path

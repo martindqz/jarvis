@@ -67,9 +67,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     commands.add_parser(
         "index",
-        help="indexe les PDF du dossier des documents",
+        help="indexe les documents (PDF, PPTX, images) du dossier des documents",
         description=(
-            "Lit les PDF du dossier des documents (docs_dir), les découpe en passages et "
+            "Lit les documents du dossier des documents (docs_dir), les découpe en passages et "
             "remplit l'index. Seuls les documents nouveaux ou modifiés sont relus ; les "
             "documents disparus sont retirés. Ollama doit être lancé."
         ),

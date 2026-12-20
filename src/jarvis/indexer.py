@@ -20,11 +20,10 @@ from typing import Protocol
 
 from jarvis.chunker import chunk_document
 from jarvis.ollama_client import OllamaError
-from jarvis.reader import Element
+from jarvis.reader import SUPPORTED_EXTENSIONS, Element
 from jarvis.registry import DocumentRegistry, IndexStatus
 from jarvis.store import ChunkStore
 
-SUPPORTED_EXTENSIONS = {".pdf"}  # PPTX et images : étape 3
 EMBEDDING_BATCH = 16
 
 

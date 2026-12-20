@@ -7,6 +7,7 @@ Deux familles :
   au premier lancement), d'où le marqueur `docling`.
 """
 
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -16,12 +17,23 @@ from docling_core.types.doc.document import DoclingDocument
 from docling_core.types.doc.items.table.table_data import TableCell, TableData
 from docling_core.types.doc.labels import DocItemLabel
 
-from jarvis.reader import DocumentReader, Element, ElementKind, ReadError, elements_from_docling
+from jarvis.pdf_pages import render_page_png
+from jarvis.reader import (
+    DocumentReader,
+    Element,
+    ElementKind,
+    ReadError,
+    elements_from_docling,
+    is_scanned_pdf,
+    ocr_available,
+)
 from tests.pdf_factory import (
     PARAGRAPH_PAGE_1,
     PARAGRAPH_PAGE_2,
     PARAGRAPH_PAGE_3,
     make_contract_pdf,
+    make_scanned_pdf,
+    make_slides,
 )
 
 # --- Documents Docling construits à la main ---------------------------------
@@ -154,3 +166,65 @@ def test_damaged_pdf_raises(reader: DocumentReader, tmp_path: Path) -> None:
     path.write_bytes(b"ceci n'est pas un PDF")
     with pytest.raises(ReadError, match=r"Impossible de lire abime\.pdf"):
         reader.read(path)
+
+
+# --- Autres formats -----------------------------------------------------------
+
+macos_only = pytest.mark.skipif(not ocr_available(), reason="l'OCR d'Apple n'existe que sur macOS")
+
+
+@pytest.mark.docling
+def test_pptx_one_slide_is_one_page(reader: DocumentReader, tmp_path: Path) -> None:
+    elements = reader.read(make_slides(tmp_path / "cours.pptx"))
+    assert [(e.page, e.kind, e.text) for e in elements] == [
+        (1, ElementKind.HEADING, "Chapitre 1 : les contrats"),
+        (1, ElementKind.PARAGRAPH, "- Un contrat lie deux parties."),
+        (2, ElementKind.HEADING, "Chapitre 2 : la franchise"),
+        (2, ElementKind.PARAGRAPH, "- La franchise reste à la charge de l'assuré."),
+    ]
+
+
+@pytest.fixture(scope="module")
+def scanned_pdf(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    directory = tmp_path_factory.mktemp("scan")
+    return make_scanned_pdf(make_contract_pdf(directory / "contrat.pdf"), directory / "scan.pdf")
+
+
+def test_scanned_pdf_is_detected(scanned_pdf: Path, tmp_path: Path) -> None:
+    assert is_scanned_pdf(scanned_pdf)
+    assert not is_scanned_pdf(make_contract_pdf(tmp_path / "texte.pdf"))
+    damaged = tmp_path / "abime.pdf"
+    damaged.write_bytes(b"pas un pdf")
+    assert not is_scanned_pdf(damaged)
+
+
+@macos_only
+@pytest.mark.docling
+def test_scanned_pdf_is_read_with_ocr(reader: DocumentReader, scanned_pdf: Path) -> None:
+    elements = reader.read(scanned_pdf)
+    page_of = {e.text: e.page for e in elements}
+    assert page_of[PARAGRAPH_PAGE_1] == 1
+    assert page_of[PARAGRAPH_PAGE_2] == 2
+    assert page_of[PARAGRAPH_PAGE_3] == 3
+    table = next(e for e in elements if e.kind is ElementKind.TABLE)
+    assert table.page == 2
+    assert "15 000 €" in table.text
+
+
+@macos_only
+@pytest.mark.docling
+def test_image_and_heic_photo_are_page_one(
+    reader: DocumentReader, scanned_pdf: Path, tmp_path: Path
+) -> None:
+    png = tmp_path / "page2.png"
+    png.write_bytes(render_page_png(scanned_pdf, 2, 200))
+    heic = tmp_path / "photo.heic"
+    subprocess.run(
+        ["sips", "-s", "format", "heic", str(png), "--out", str(heic)],
+        check=True,
+        capture_output=True,
+    )
+    for path in (png, heic):
+        elements = reader.read(path)
+        assert {e.page for e in elements} == {1}
+        assert PARAGRAPH_PAGE_2 in [e.text for e in elements]
