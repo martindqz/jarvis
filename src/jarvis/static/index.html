@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>Jarvis</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <aside id="sidebar" class="sidebar">
+    <div class="sidebar-head">
+      <span class="brand">Jarvis</span>
+      <button id="new-conversation" class="button primary" type="button">Nouvelle conversation</button>
+    </div>
+    <nav>
+      <button id="show-documents" class="link" type="button">Documents</button>
+    </nav>
+    <h2 class="sidebar-title">Conversations</h2>
+    <ul id="conversations" class="conversations"></ul>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <button id="toggle-sidebar" class="icon-button" type="button" aria-label="Menu">☰</button>
+      <details id="folders" class="folders">
+        <summary id="folders-summary">Tous les dossiers</summary>
+        <div id="folders-list" class="folders-list"></div>
+      </details>
+    </header>
+
+    <section id="chat-view" class="chat-view">
+      <div id="thread" class="thread">
+        <div id="welcome" class="welcome">
+          <h1>Pose une question sur tes documents</h1>
+          <p>Jarvis répond uniquement à partir de tes documents, en citant le document et la page.
+             S'il ne trouve pas, il le dit.</p>
+        </div>
+      </div>
+      <form id="ask-form" class="ask-form">
+        <textarea id="question" rows="1" placeholder="Ta question…" required maxlength="2000"></textarea>
+        <button id="send" class="button primary" type="submit">Envoyer</button>
+      </form>
+    </section>
+
+    <section id="documents-view" class="documents-view" hidden>
+      <h1>Documents</h1>
+      <p class="muted">L'état d'indexation de chaque document. Pour indexer les nouveaux documents :
+         <code>jarvis index</code>.</p>
+      <table class="documents">
+        <thead><tr><th>Document</th><th>État</th><th>Indexé le</th></tr></thead>
+        <tbody id="documents-body"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <aside id="source-panel" class="source-panel" hidden>
+    <div class="source-head">
+      <h2 id="source-title"></h2>
+      <button id="close-source" class="icon-button" type="button" aria-label="Fermer">✕</button>
+    </div>
+    <p id="source-context" class="muted"></p>
+    <blockquote id="source-body" class="source-body"></blockquote>
+    <a id="source-original" class="button" target="_blank" rel="noopener">Ouvrir l'original</a>
+    <img id="source-image" class="source-image" alt="Page citée">
+  </aside>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

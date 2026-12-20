@@ -100,7 +100,33 @@ def build_parser() -> argparse.ArgumentParser:
         dest="folders",
         help="ne chercher que dans ce dossier thématique (sous-dossiers compris) ; répétable",
     )
+
+    commands.add_parser(
+        "serve",
+        help="lance l'interface web",
+        description=(
+            "Lance le serveur web (adresse et port : web_host et web_port dans config.toml). "
+            "Ollama doit être lancé."
+        ),
+    )
     return parser
+
+
+def _serve() -> int:
+    import uvicorn
+
+    from jarvis.services import open_services
+    from jarvis.web import check_listen_address, create_app
+
+    try:
+        config = load_config()
+        check_listen_address(config.web_host, config.web_password)
+    except (ConfigError, ValueError) as error:
+        print(error, file=sys.stderr)
+        return 1
+    _log(f"Jarvis : http://{config.web_host}:{config.web_port}")
+    uvicorn.run(create_app(open_services(config)), host=config.web_host, port=config.web_port)
+    return 0
 
 
 def _log(message: str) -> None:
@@ -230,6 +256,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return guard.install_hooks() if args.install else guard.run_guard()
     if args.command == "index":
         return _index()
+    if args.command == "serve":
+        return _serve()
     if args.command == "search":
         return _search(args.question, args.folders)
     if args.command == "ask":

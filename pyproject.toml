@@ -8,6 +8,7 @@ license-files = ["LICENSE"]
 requires-python = ">=3.13,<3.14"
 dependencies = [
     "docling>=2.159.1",
+    "fastapi>=0.168.3",
     "httpx>=0.29.0",
     # OCR d'Apple : n'existe que sur macOS (l'intégration continue tourne sous Linux).
     "lancedb>=0.42.1",
@@ -15,6 +16,7 @@ dependencies = [
     # Dépendances de Docling, déclarées ici pour choisir leur source sous Linux (voir plus bas).
     "torch>=2.2.2",
     "torchvision",
+    "uvicorn>=0.58.0",
 ]
 
 [project.scripts]
