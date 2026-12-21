@@ -28,3 +28,14 @@ Les documents doivent rester accessibles à tout moment sur le Mac perso (et dep
 - **L'Air comme copie de référence, alimentée par le partage de fichiers (SMB)** : double travail, oublis, et les renommages et suppressions ne suivent pas.
 - **Script rsync** : à maintenir soi-même, et une erreur de réglage de la suppression peut effacer la copie.
 - **Dossier hors d'iCloud** : plus simple techniquement, mais plus d'accès depuis l'iPhone ni de sauvegarde iCloud.
+
+## Mise à jour (2026-12-21) : rsync à la place de Syncthing
+
+Pour la mise en service de l'Air, Syncthing est remplacé par **rsync par SSH**, plus simple : rien à installer, SSH vers l'Air existe déjà pour le déploiement.
+
+- La référence devient le dossier **`~/Jarvis`** du Mac perso, hors de Documents et d'iCloud Drive : macOS empêche les programmes en arrière-plan de lire Documents, Bureau et Téléchargements.
+- Un service du Mac perso (`scripts/mac/install-sync.sh`, un LaunchAgent) lance `scripts/mac/sync-docs.sh` dès que le dossier change, et toutes les 5 minutes au cas où l'Air était éteint.
+- Le sens reste le même : Mac perso vers Air uniquement ; ajouts, modifications et suppressions suivent.
+- Limite : macOS signale les changements à la racine du dossier ; un fichier ajouté dans un sous-dossier part au plus tard 5 minutes après.
+- Syncthing reste possible plus tard, pour une copie instantanée.
+
