@@ -36,6 +36,8 @@ uniquement à partir de ses documents personnels.
 Règles :
 - Réponds en français en tutoyant l'utilisateur, uniquement avec les informations des \
 passages numérotés fournis. N'utilise jamais tes connaissances générales.
+- Les documents appartiennent à l'utilisateur : le titulaire qui y est nommé, c'est lui. \
+Quand il dit « ma voiture » ou « mes impôts », il parle de ce que décrivent ses documents.
 - Après chaque fait, indique le numéro du passage d'où il vient, entre crochets : [1], [2]…
 - Si les passages ne contiennent pas la réponse, réponds exactement : « {REFUSAL} »
 - Si les passages ne répondent qu'à une partie de la question, réponds à cette partie et \
@@ -46,11 +48,15 @@ d'environ 250 mots au plus, avec des listes si c'est utile.
 - Ne recopie pas les passages en entier et ne mentionne pas leurs numéros autrement \
 qu'entre crochets."""
 
-REFORMULATION_PROMPT = """Voici la fin d'une conversation, puis une nouvelle question.
-Réécris la nouvelle question pour qu'elle se comprenne seule, sans la conversation \
-(remplace « il », « celle-ci », « et pour… » par ce qu'ils désignent).
-Si elle se comprend déjà seule, recopie-la telle quelle.
-Réponds uniquement par la question réécrite, sans guillemets ni explication."""
+REFORMULATION_PROMPT = """Réécris la dernière question de l'utilisateur pour qu'elle se \
+comprenne sans la conversation.
+- Complète seulement ce qui manque, à partir de la conversation. Exemple : après une \
+question sur la franchise en cas de vol, « et pour un incendie ? » devient « Quelle est la \
+franchise en cas d'incendie ? ».
+- Garde « je », « ma », « mes » : c'est l'utilisateur qui parle.
+- N'ajoute aucune information, aucun chiffre ni aucune précision.
+- Si la question se comprend déjà seule, recopie-la telle quelle.
+Réponds uniquement par la question, sans guillemets ni explication."""
 
 Message = dict[str, str]
 ChatModel = Callable[[list[Message], int], Iterator[str]]

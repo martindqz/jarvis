@@ -125,7 +125,9 @@ class OllamaClient:
             "stream": True,
             "think": False,
             "keep_alive": keep_alive,
-            "options": {"num_ctx": num_ctx, "num_predict": num_predict},
+            # Température 0 : le modèle prend toujours le mot le plus probable. On veut des
+            # réponses fidèles aux documents et identiques d'une fois à l'autre, pas de variété.
+            "options": {"num_ctx": num_ctx, "num_predict": num_predict, "temperature": 0},
         }
         try:
             with self._http.stream("POST", "/api/chat", json=payload) as response:
