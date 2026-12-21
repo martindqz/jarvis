@@ -89,6 +89,8 @@ Les résultats sont obtenus avec `jarvis eval` :
 
 [Consulter le rapport d'évaluation complet](docs/evaluations/2026-12-21-demo-qwen3.5-9b.md).
 
+J'ai aussi testé `ministral-3:8b`, un modèle de Mistral de taille comparable : il obtient les mêmes résultats, mais un peu plus lentement (3,5 s par question contre 2,8 s sur mon MacBook Air M5), car Ollama ne le fait pas tourner avec MLX, le moteur optimisé pour les puces Apple. [Voir son rapport](docs/evaluations/2026-12-21-demo-ministral-3-8b.md).
+
 Ces résultats restent à nuancer : le corpus est volontairement réduit et constitué de documents fictifs. Des documents réels, des scans de mauvaise qualité ou des tableaux complexes représentent des cas plus difficiles.
 
 L'objectif de cette évaluation est avant tout de vérifier le fonctionnement du pipeline de bout en bout et de pouvoir comparer différents réglages et modèles.
