@@ -216,6 +216,7 @@ Cette protection vise à éviter les erreurs de manipulation lors des commits. E
 - **Indexation périodique** : pas de surveillance en temps réel du dossier ; `jarvis index --every` permet de relancer l'indexation à intervalle régulier.
 - **OCR dépendant de macOS** : en dehors de macOS, les PDF textuels et PowerPoint restent lisibles, mais l'OCR Apple n'est pas disponible.
 - **Pas de mémoire entre conversations** : chaque nouvelle conversation repart de zéro.
+- **Calculs sur plusieurs documents** : additionner des montants répartis dans plusieurs documents reste fragile ; le modèle peut mélanger des dépenses sans rapport entre elles.
 
 ## Documentation
 
