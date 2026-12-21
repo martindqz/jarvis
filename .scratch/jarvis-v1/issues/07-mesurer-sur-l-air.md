@@ -29,7 +29,7 @@ Dans le Terminal de l'Air, branché sur secteur :
 4. Télécharger les modèles (environ 8 Go) :
    `ollama pull qwen3.5:9b && ollama pull qwen3-embedding:0.6b`.
 5. Récupérer le dépôt privé : `gh auth login` (GitHub.com, HTTPS, navigateur), puis
-   `mkdir -p ~/Developer && cd ~/Developer && gh repo clone mesrlne/jarvis && cd jarvis`.
+   `mkdir -p ~/Developer && cd ~/Developer && gh repo clone martindqz/jarvis && cd jarvis`.
 6. Installer Python et les dépendances : `uv sync`.
 7. Créer la configuration : `cp config.example.toml config.toml` (rien à modifier pour la mesure).
 8. Fabriquer les PDF de test, identiques à ceux du Mac perso :

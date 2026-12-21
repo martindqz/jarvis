@@ -1,6 +1,6 @@
 # Jarvis
 
-[![CI](https://github.com/mesrlne/jarvis/actions/workflows/ci.yml/badge.svg)](https://github.com/mesrlne/jarvis/actions/workflows/ci.yml)
+[![CI](https://github.com/martindqz/jarvis/actions/workflows/ci.yml/badge.svg)](https://github.com/martindqz/jarvis/actions/workflows/ci.yml)
 
 **Jarvis est un projet personnel d'expérimentation autour de l'IA locale et du RAG.**
 
@@ -125,7 +125,7 @@ Le même calcul prend environ 13 secondes sur mon MacBook Air M5.
 Récupérer le projet et installer les dépendances :
 
 ```bash
-git clone https://github.com/mesrlne/jarvis.git
+git clone https://github.com/martindqz/jarvis.git
 cd jarvis
 
 ollama pull qwen3.5:9b
