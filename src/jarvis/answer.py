@@ -19,8 +19,10 @@ morceaux de texte, fin) : le terminal et l'interface web les affichent chacun
 
 import re
 import time
+import unicodedata
 from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass, field
+from datetime import date
 
 from jarvis.search import Embedder, SearchResult, hybrid_search, nearest_documents
 from jarvis.store import ChunkStore
@@ -33,12 +35,18 @@ HISTORY_TURNS = 3
 SYSTEM_PROMPT = f"""Tu es Jarvis, un assistant qui répond aux questions de son utilisateur \
 uniquement à partir de ses documents personnels.
 
+Nous sommes le {{today}}.
+
 Règles :
 - Réponds en français en tutoyant l'utilisateur, uniquement avec les informations des \
 passages numérotés fournis. N'utilise jamais tes connaissances générales.
 - Les documents appartiennent à l'utilisateur : le titulaire qui y est nommé, c'est lui. \
 Quand il dit « ma voiture » ou « mes impôts », il parle de ce que décrivent ses documents.
 - Après chaque fait, indique le numéro du passage d'où il vient, entre crochets : [1], [2]…
+- Dans les passages, chaque date est suivie de « (passée) » ou « (à venir) » par rapport \
+à aujourd'hui : fie-toi à ces mentions pour dire si un document est encore valide ou si \
+un délai est dépassé. Ne recopie pas ces mentions entre parenthèses dans ta réponse.
+- Ne donne ni conseil ni avis personnel : rapporte seulement ce que disent les documents.
 - Si les passages ne contiennent pas la réponse, réponds exactement : « {REFUSAL} »
 - Si les passages ne répondent qu'à une partie de la question, réponds à cette partie et \
 dis clairement ce qui manque.
@@ -125,24 +133,110 @@ def is_refusal(text: str) -> bool:
     return " ".join(text.lower().split()).startswith(expected)
 
 
-def format_passages(results: Sequence[SearchResult]) -> str:
-    """Les passages numérotés, tels que le modèle les lit."""
-    blocks = [f"[{n}] {r.header} (page {r.page})\n{r.body}" for n, r in enumerate(results, start=1)]
+def format_passages(results: Sequence[SearchResult], today: date | None = None) -> str:
+    """Les passages numérotés, tels que le modèle les lit (dates marquées si `today`)."""
+    blocks = [
+        f"[{n}] {r.header} (page {r.page})\n{mark_dates(r.body, today) if today else r.body}"
+        for n, r in enumerate(results, start=1)
+    ]
     return "\n\n".join(blocks)
 
 
+MONTHS = (
+    "janvier", "février", "mars", "avril", "mai", "juin",
+    "juillet", "août", "septembre", "octobre", "novembre", "décembre",
+)  # fmt: skip
+
+
+def french_date(day: date) -> str:
+    """« 21 décembre 2026 » : la date telle que le modèle la lit."""
+    return f"{day.day} {MONTHS[day.month - 1]} {day.year}"
+
+
+_DATE = re.compile(
+    r"\b(?P<day>\d{1,2})(?:er)?\s+(?P<month>" + "|".join(MONTHS) + r")\s+(?P<year>\d{4})\b"
+    r"|\b(?P<d>\d{2})/(?P<m>\d{2})/(?P<y>\d{4})\b",
+    re.IGNORECASE,
+)
+
+
+def mark_dates(text: str, today: date) -> str:
+    """Ajoute « (passée) » ou « (à venir) » après chaque date : « 9 juin 2026 (passée) ».
+
+    Un petit modèle compare mal deux dates (il peut croire que juin 2026 vient après
+    décembre 2026). Le code fait la comparaison, le modèle n'a plus qu'à lire.
+    """
+
+    def mark(match: re.Match[str]) -> str:
+        try:
+            if match["day"]:
+                month = MONTHS.index(match["month"].lower()) + 1
+                day = date(int(match["year"]), month, int(match["day"]))
+            else:
+                day = date(int(match["y"]), int(match["m"]), int(match["d"]))
+        except ValueError:  # 31/02/2026 et autres dates impossibles
+            return match[0]
+        if day == today:
+            return f"{match[0]} (aujourd'hui)"
+        return f"{match[0]} ({'passée' if day < today else 'à venir'})"
+
+    return _DATE.sub(mark, text)
+
+
+def system_prompt(today: date) -> str:
+    """Les consignes du modèle, avec la date du jour (pour « est-ce encore valide ? »)."""
+    return SYSTEM_PROMPT.replace("{today}", french_date(today))
+
+
+# Les formules de politesse seules (« Bonjour », « Merci ! ») ne sont pas des questions :
+# sans ça, la recherche ne trouve rien et Jarvis répond « je ne trouve pas ».
+_COURTESY_REPLIES = {
+    "Bonjour ! Pose-moi une question sur tes documents.": (
+        "bonjour", "bonsoir", "salut", "coucou", "hello", "hey", "yo",
+    ),
+    "Avec plaisir !": (
+        "merci", "merci beaucoup", "merci bien", "merci encore", "super merci", "top merci",
+        "parfait merci", "ok merci", "thanks", "thank you",
+    ),
+    "À bientôt !": (
+        "au revoir", "bonne journee", "bonne soiree", "a plus", "a bientot", "bye", "ciao",
+    ),
+}  # fmt: skip
+
+
+def _normalize(text: str) -> str:
+    """Minuscules, sans accents ni ponctuation : « Merci beaucoup !! » → « merci beaucoup »."""
+    plain = unicodedata.normalize("NFD", text.lower())
+    plain = "".join(c for c in plain if unicodedata.category(c) != "Mn")
+    words = re.sub(r"[^a-z0-9]+", " ", plain).split()
+    return " ".join(w for w in words if w != "jarvis")
+
+
+def courtesy_reply(question: str) -> str | None:
+    """La réponse à une simple formule de politesse, ou None pour une vraie question."""
+    normalized = _normalize(question)
+    for reply, phrases in _COURTESY_REPLIES.items():
+        if normalized in phrases:
+            return reply
+    return None
+
+
 def build_messages(
-    question: str, results: Sequence[SearchResult], history: Sequence[Turn]
+    question: str,
+    results: Sequence[SearchResult],
+    history: Sequence[Turn],
+    today: date | None = None,
 ) -> list[Message]:
     """Les messages envoyés au modèle : consignes, derniers échanges, passages et question."""
-    messages: list[Message] = [{"role": "system", "content": SYSTEM_PROMPT}]
+    today = today or date.today()
+    messages: list[Message] = [{"role": "system", "content": system_prompt(today)}]
     for turn in history[-HISTORY_TURNS:]:
         messages.append({"role": "user", "content": turn.question})
         messages.append({"role": "assistant", "content": turn.answer})
     messages.append(
         {
             "role": "user",
-            "content": f"Passages :\n\n{format_passages(results)}\n\nQuestion : {question}",
+            "content": f"Passages :\n\n{format_passages(results, today)}\n\nQuestion : {question}",
         }
     )
     return messages
@@ -183,6 +277,10 @@ def answer_question(
 ) -> Iterator[Event]:
     """Répond à une question, en produisant les événements au fur et à mesure."""
     start = time.perf_counter()
+    reply = courtesy_reply(question)
+    if reply is not None:
+        yield Done(reply, refused=False, search_seconds=time.perf_counter() - start)
+        return
     standalone = reformulate(chat, question, history)
     if standalone != question:
         yield Reformulated(standalone)

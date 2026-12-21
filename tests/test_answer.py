@@ -1,6 +1,7 @@
 """Tests des réponses avec citations, avec un faux modèle de chat (contenu inventé)."""
 
 from collections.abc import Iterator, Sequence
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -17,8 +18,10 @@ from jarvis.answer import (
     Turn,
     answer_question,
     build_messages,
+    courtesy_reply,
     extract_citations,
     is_refusal,
+    mark_dates,
 )
 from jarvis.chunker import Chunk
 from jarvis.search import SearchResult
@@ -196,3 +199,48 @@ def test_first_question_is_not_reformulated(store: ChunkStore) -> None:
     events = run(store, chat, "franchise assurance")
     assert not any(isinstance(e, Reformulated) for e in events)
     assert len(chat.calls) == 1
+
+
+# --- Date du jour et politesses -------------------------------------------------
+
+
+def test_the_model_knows_today_date() -> None:
+    messages = build_messages("Mon contrôle technique est-il valide ?", [], [], date(2026, 12, 21))
+    assert "Nous sommes le 21 décembre 2026." in messages[0]["content"]
+
+
+@pytest.mark.parametrize(
+    ("question", "reply"),
+    [
+        ("Bonjour", "Bonjour ! Pose-moi une question sur tes documents."),
+        ("Merci beaucoup !!", "Avec plaisir !"),
+        ("merci Jarvis", "Avec plaisir !"),
+        ("À bientôt", "À bientôt !"),
+        ("Bonjour, quelle est la franchise vol ?", None),
+        ("Merci de me dire la franchise vol", None),
+    ],
+)
+def test_courtesy_reply(question: str, reply: str | None) -> None:
+    assert courtesy_reply(question) == reply
+
+
+def test_courtesy_answers_without_search_nor_model(store: ChunkStore) -> None:
+    chat = FakeChat()
+    events = run(store, chat, "Merci !")
+    assert len(events) == 1
+    done = events[0]
+    assert isinstance(done, Done)
+    assert (done.answer, done.refused, done.cited) == ("Avec plaisir !", False, [])
+    assert chat.calls == []
+
+
+def test_dates_are_marked_past_or_future() -> None:
+    text = "Contrôle avant le 9 juin 2026, échéance au 1er avril 2027, payé le 21/12/2026."
+    assert mark_dates(text, date(2026, 12, 21)) == (
+        "Contrôle avant le 9 juin 2026 (passée), échéance au 1er avril 2027 (à venir), "
+        "payé le 21/12/2026 (aujourd'hui)."
+    )
+
+
+def test_impossible_dates_are_left_alone() -> None:
+    assert mark_dates("Le 31/02/2026.", date(2026, 12, 21)) == "Le 31/02/2026."
