@@ -1,0 +1,4 @@
+# Configuration du corpus de démo : uv run jarvis --help, avec JARVIS_CONFIG=demo/config.demo.toml
+# Les chemins relatifs partent du dossier de ce fichier.
+docs_dir = "docs"
+data_dir = "data"

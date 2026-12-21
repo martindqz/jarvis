@@ -1,0 +1,88 @@
+# Questions-tests du corpus de démo.
+# Pour chaque question : le document et la page où se trouve la réponse, et des
+# fragments que la réponse doit contenir. `refusal = true` : la réponse n'est dans
+# aucun document, Jarvis doit refuser.
+
+[[questions]]
+question = "La courroie de distribution de ma voiture a-t-elle été changée ?"
+document = "Voiture/facture-garage-2025-03.pdf"
+page = 1
+contains = ["14 mars 2025"]
+
+[[questions]]
+question = "Quel est mon numéro de contrat d'assurance auto ?"
+document = "Voiture/contrat-assurance-auto.pdf"
+page = 1
+contains = ["AUT-2024-58213"]
+
+[[questions]]
+question = "Quelle est la franchise en cas de vol ?"
+document = "Voiture/contrat-assurance-auto.pdf"
+page = 2
+contains = ["250"]
+
+[[questions]]
+question = "Combien de temps ai-je pour déclarer le vol de ma voiture ?"
+document = "Voiture/contrat-assurance-auto.pdf"
+page = 3
+contains = ["2 jours"]
+
+[[questions]]
+question = "Comment arrêter mon assurance auto ?"
+document = "Voiture/contrat-assurance-auto.pdf"
+page = 4
+contains = ["un mois"]
+
+[[questions]]
+question = "Combien vais-je payer chaque mois pour l'assurance auto en 2026 ?"
+document = "Voiture/avis-echeance-assurance-2026.jpg"
+page = 1
+contains = ["54,87"]
+
+[[questions]]
+question = "Quel sera mon coefficient bonus-malus en 2026 ?"
+document = "Voiture/avis-echeance-assurance-2026.jpg"
+page = 1
+contains = ["0,62"]
+
+[[questions]]
+question = "Avant quelle date dois-je refaire le contrôle technique ?"
+document = "Voiture/controle-technique-2024.pdf"
+page = 1
+contains = ["9 juin 2026"]
+
+[[questions]]
+question = "Quel est mon revenu fiscal de référence ?"
+document = "Administratif/Impots/avis-impot-2025.pdf"
+page = 1
+contains = ["31 420"]
+
+[[questions]]
+question = "Quel est mon taux de prélèvement à la source ?"
+document = "Administratif/Impots/avis-impot-2025.pdf"
+page = 3
+contains = ["6,1"]
+
+[[questions]]
+question = "Jusqu'à quand puis-je payer la taxe foncière ?"
+document = "Administratif/Impots/taxe-fonciere-2025.pdf"
+page = 1
+contains = ["15 octobre"]
+
+[[questions]]
+question = "Que devient le bonus-malus après un accident responsable ?"
+document = "Cours/assurance-auto-les-bases.pptx"
+page = 4
+contains = ["1,25"]
+
+[[questions]]
+question = "Quel est le montant de ma taxe d'habitation ?"
+refusal = true
+
+[[questions]]
+question = "Quand ai-je changé les pneus de la voiture ?"
+refusal = true
+
+[[questions]]
+question = "Qui a gagné la Coupe du monde de football en 2018 ?"
+refusal = true

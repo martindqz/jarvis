@@ -24,3 +24,6 @@ data/
 # Réglages locaux de Claude Code (chemins propres à cette machine)
 .claude/launch.json
 .claude/settings.local.json
+
+# Index du corpus de démo (se reconstruit avec jarvis index)
+demo/data/
