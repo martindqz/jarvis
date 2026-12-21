@@ -2,27 +2,32 @@
 
 [![CI](https://github.com/mesrlne/jarvis/actions/workflows/ci.yml/badge.svg)](https://github.com/mesrlne/jarvis/actions/workflows/ci.yml)
 
-Assistant documentaire **100 % local**, en français. Il répond à des questions à partir de tes documents (PDF, PowerPoint, scans, photos) en citant **le document et la page exacte**. Quand l'information n'y est pas, il dit « je ne trouve pas ». Il tourne sur un MacBook Air M1 avec Ollama et n'envoie rien sur Internet.
+**Jarvis est un projet personnel d'expérimentation autour de l'IA locale et du RAG.**
+
+L'objectif était d'explorer le fonctionnement des modèles de langage exécutés en local, de comprendre les différentes étapes d'un pipeline RAG et de mettre ces notions en pratique à travers un outil que j'utiliserais.
+
+Le résultat : un assistant documentaire qui exploite mes propres documents (PDF, PowerPoint, scans, photos) pour répondre à des questions en français, en citant systématiquement le document et la page d'origine. Le tout fonctionne localement, sans envoyer de données vers un service cloud.
 
 ![L'interface de Jarvis : une question, la réponse citée et le panneau de la source avec l'image de la page](docs/images/interface.jpg)
 
-*Capture faite sur des documents de test inventés.*
+*Capture réalisée à partir de documents de test fictifs.*
 
-**Essayer en 3 commandes** avec le [corpus de démo](demo/) (documents fictifs) : voir [Essayer avec le corpus de démo](#essayer-avec-le-corpus-de-démo).
+[**Essayer Jarvis avec le corpus de démonstration**](#essayer-avec-le-corpus-de-démo)
 
-## Ce que fait Jarvis
+---
 
-- **Il lit les documents** : PDF texte ou scannés, PowerPoint, photos JPG, PNG et HEIC. L'OCR d'Apple reconnaît le texte des scans et des images, en français.
-- **Il cherche** les 5 passages les plus utiles par **recherche hybride**. Elle combine le sens (embeddings) et les mots exacts (plein texte), utile par exemple pour un numéro de contrat.
-- **Il répond** au fil de l'eau, avec une citation `[n]` après chaque fait. Un clic sur une citation montre le passage, l'image de la page et un lien vers le document original.
-- **Il refuse plutôt que d'inventer**, grâce à trois protections :
-  1. un seuil de pertinence avant d'appeler le modèle ;
-  2. des consignes strictes ;
-  3. la vérification des citations après la réponse.
-- **Il comprend les questions de suivi**, comme « Et pour le vol ? ». Il les reformule avant la recherche et affiche la reformulation.
-- **Il filtre par dossiers thématiques** : les sous-dossiers du dossier des documents, par exemple `Voiture/` ou `Cours/`.
+## Fonctionnalités
 
-## Comment ça marche
+- **Lecture de documents** : PDF textuels ou scannés, PowerPoint, photos JPG, PNG et HEIC. L'OCR d'Apple Vision permet également de reconnaître le texte des scans et des images.
+- **Recherche hybride** : combine recherche sémantique (embeddings) et recherche plein texte pour retrouver les passages les plus pertinents.
+- **Réponses sourcées** : chaque information est accompagnée d'une citation. Un clic permet de consulter le passage, l'image de la page et le document original.
+- **Limitation des hallucinations** : Jarvis peut refuser de répondre lorsqu'il ne trouve pas suffisamment d'informations pertinentes dans les documents.
+- **Questions de suivi** : comprend le contexte d'une conversation et reformule les questions courtes avant de lancer une nouvelle recherche.
+- **Organisation thématique** : possibilité de filtrer les recherches par sous-dossier, par exemple `Voiture/` ou `Cours/`.
+
+## Architecture
+
+Jarvis repose sur un pipeline RAG développé sans LangChain ni LlamaIndex. Chaque étape est implémentée séparément afin de garder le fonctionnement du système lisible, maîtrisable et testable.
 
 ```mermaid
 flowchart LR
@@ -32,6 +37,7 @@ flowchart LR
         C --> E[Embeddings<br>qwen3-embedding:0.6b]
         E --> L[(LanceDB<br>vecteurs + plein texte)]
     end
+
     subgraph Question["Question (interface web ou jarvis ask)"]
         Q[Question] --> F[Reformulation<br>si question de suivi]
         F --> H[Recherche hybride<br>fusion RRF]
@@ -43,129 +49,178 @@ flowchart LR
     end
 ```
 
-Le pipeline RAG est **écrit à la main**, sans LangChain ni LlamaIndex, pour que chaque étape reste lisible et testable. Les raisons de chaque choix sont dans les [décisions d'architecture](docs/adr/).
+Le système s'articule autour de deux grandes étapes :
 
-## Pile technique
+1. **L'indexation** : les documents sont lus, découpés en passages, transformés en embeddings puis enregistrés dans une base de données locale.
+2. **La recherche et la génération** : une question déclenche une recherche hybride. Les passages pertinents sont transmis au modèle, qui construit une réponse accompagnée de citations vérifiées.
 
-| Rôle | Outil | Pourquoi |
-|---|---|---|
-| Modèles | [Ollama](https://ollama.com) (moteur MLX) | Tourne en local sur Apple Silicon |
-| Modèle de réponse | `qwen3.5:9b` | Bon en français, tient dans 16 Go ([mesures](docs/mesures/)) |
-| Embeddings | `qwen3-embedding:0.6b` | Multilingue, léger |
-| Lecture des documents | [Docling](https://github.com/docling-project/docling) + OCR Apple (Vision) | PDF, PPTX, tableaux, scans |
-| Index | [LanceDB](https://lancedb.com) | Vecteurs et plein texte (racinisation française) dans un seul fichier |
-| Registre, conversations | SQLite | Simple, sans serveur |
-| Web | FastAPI, puis HTML, CSS et JavaScript sans framework | Pas d'étape de compilation |
-| Qualité | uv, ruff, pyright (strict), pytest, GitHub Actions | 149 tests, tous sans Ollama ni vrais documents |
+Les détails des choix techniques et les alternatives étudiées sont disponibles dans les [décisions d'architecture (ADR)](docs/adr/).
 
-## Résultats sur le corpus de démo
+## Stack technique
 
-`jarvis eval` pose 15 questions-tests ([demo/questions.toml](demo/questions.toml)) : 12 dont la réponse se trouve à une page précise, et 3 sans réponse dans les documents, où Jarvis doit refuser. Le corpus mélange PDF texte, scans, photo et PowerPoint, avec quelques pièges : une franchise d'exemple dans un cours qui contredit le contrat, « arrêter » au lieu de « résilier », un bonus-malus de 2024 et un autre de 2026.
+| Rôle                  | Technologie                                                          | Utilisation                                 |
+| --------------------- | -------------------------------------------------------------------- | ------------------------------------------- |
+| Exécution des modèles | [Ollama](https://ollama.com) (moteur MLX)                            | Inférence locale sur Apple Silicon          |
+| Modèle de langage     | `qwen3.5:9b`                                                         | Génération des réponses en français         |
+| Embeddings            | `qwen3-embedding:0.6b`                                               | Recherche sémantique multilingue            |
+| Lecture des documents | [Docling](https://github.com/docling-project/docling) + Apple Vision | Extraction de texte et OCR                  |
+| Base de données       | [LanceDB](https://lancedb.com)                                       | Stockage vectoriel et recherche plein texte |
+| Données applicatives  | SQLite                                                               | Conversations et registre                   |
+| Backend               | FastAPI                                                              | API et logique applicative                  |
+| Interface             | HTML, CSS et JavaScript                                              | Interface web sans framework                |
+| Qualité               | uv, Ruff, Pyright, Pytest, GitHub Actions                            | Tests, typage et intégration continue       |
 
-| Mesure | Résultat |
-|---|---|
-| Bonne page parmi les 5 passages trouvés | 12/12 |
-| Bonne page en 1re position | 10/12 |
-| Réponse juste | 12/12 |
-| Bonne page citée | 12/12 |
-| Refus justes | 3/3 |
-| Refus à tort | 0 |
+## Évaluation
 
-[Rapport complet](docs/evaluations/2026-12-21-demo-qwen3.5-9b.md). À lire avec prudence : le corpus est petit et propre, et des documents réels (scans de travers, tableaux complexes, formulations ambiguës) seront plus difficiles. Le but est surtout de vérifier le pipeline de bout en bout et de comparer des réglages entre eux.
+Pour évaluer le fonctionnement du pipeline, j'ai créé un corpus de démonstration accompagné de 15 questions de test.
 
-## Mesures sur le MacBook Air M1 (16 Go)
+Il contient différents types de documents (PDF textuels, scans, photo et PowerPoint), ainsi que des situations destinées à mettre la recherche à l'épreuve : informations contradictoires, formulations différentes ou données similaires à plusieurs endroits.
 
-| | |
-|---|---|
-| Génération | 11 tokens/s |
-| Lecture des passages | 106 tokens/s |
-| Question type (5 passages, réponse moyenne) | environ 49 s |
-| Lecture d'une page avec OCR | 0,6 s |
-| Swap pendant l'indexation, modèle chargé | 0 Mo |
+Les résultats sont obtenus avec `jarvis eval` :
 
-Le détail est dans le [rapport de mesure](docs/mesures/2026-12-19-air-m1.md). Le même calcul prend environ 13 s sur un Mac M5.
+| Indicateur                                       | Résultat |
+| ------------------------------------------------ | -------: |
+| Bonne page parmi les 5 passages retrouvés        |    12/12 |
+| Bonne page en première position                  |    10/12 |
+| Réponse correcte                                 |    12/12 |
+| Bonne page citée                                 |    12/12 |
+| Refus corrects lorsque l'information est absente |      3/3 |
+| Refus injustifiés                                |        0 |
 
-## Utilisation
+[Consulter le rapport d'évaluation complet](docs/evaluations/2026-12-21-demo-qwen3.5-9b.md).
 
-Prérequis : [uv](https://docs.astral.sh/uv/) et [Ollama](https://ollama.com), sur un Mac Apple Silicon (l'OCR utilise Vision, d'Apple).
+Ces résultats restent à nuancer : le corpus est volontairement réduit et constitué de documents fictifs. Des documents réels, des scans de mauvaise qualité ou des tableaux complexes représentent des cas plus difficiles.
+
+L'objectif de cette évaluation est avant tout de vérifier le fonctionnement du pipeline de bout en bout et de pouvoir comparer différents réglages et modèles.
+
+## Performances
+
+Mesures réalisées sur un **MacBook Air M1 (16 Go de RAM)** :
+
+| Mesure                                    |     Résultat |
+| ----------------------------------------- | -----------: |
+| Génération                                |  11 tokens/s |
+| Lecture des passages                      | 106 tokens/s |
+| Temps d'une question type                 |       \~49 s |
+| Lecture d'une page avec OCR               |        0,6 s |
+| Swap pendant l'indexation (modèle chargé) |         0 Mo |
+
+Le même calcul prend environ 13 secondes sur mon MacBook Air M5.
+
+[Consulter le rapport de mesure complet](docs/mesures/2026-12-19-air-m1.md).
+
+## Installation et utilisation
+
+### Prérequis
+
+- macOS sur Apple Silicon (l'OCR utilise Apple Vision), avec 16 Go de RAM.
+- [Ollama](https://ollama.com).
+- [uv](https://docs.astral.sh/uv/).
+
+### Installation
+
+Récupérer le projet et installer les dépendances :
 
 ```bash
+git clone https://github.com/mesrlne/jarvis.git
+cd jarvis
+
 ollama pull qwen3.5:9b
 ollama pull qwen3-embedding:0.6b
+
 uv sync
-cp config.example.toml config.toml    # puis indique ton dossier de documents (docs_dir)
+cp config.example.toml config.toml
 ```
 
+Configurer ensuite le chemin vers le dossier de documents (`docs_dir`) dans `config.toml`.
+
+### Lancer Jarvis
+
 ```bash
-uv run jarvis index                   # indexe les documents nouveaux ou modifiés
-uv run jarvis index --every 300       # …et recommence toutes les 5 minutes
+# Indexer les documents nouveaux ou modifiés
+uv run jarvis index
+
+# Relancer automatiquement l'indexation toutes les 5 minutes
+uv run jarvis index --every 300
+
+# Poser une question depuis le terminal
 uv run jarvis ask "Quelle est la franchise en cas de vol ?"
-uv run jarvis serve                   # interface web sur http://127.0.0.1:8000
+
+# Lancer l'interface web
+uv run jarvis serve
 ```
+
+L'interface est ensuite accessible à l'adresse [http://127.0.0.1:8000](http://127.0.0.1:8000).
 
 ### Essayer avec le corpus de démo
 
+Un corpus fictif est fourni pour découvrir Jarvis sans utiliser de documents personnels.
+
 ```bash
-uv run python scripts/make_demo_docs.py                    # fabrique les documents fictifs
+# Générer les documents de démonstration
+uv run python scripts/make_demo_docs.py
+
+# Indexer le corpus
 JARVIS_CONFIG=demo/config.demo.toml uv run jarvis index
-JARVIS_CONFIG=demo/config.demo.toml uv run jarvis serve    # ou : jarvis eval
+
+# Lancer l'interface
+JARVIS_CONFIG=demo/config.demo.toml uv run jarvis serve
+
+# Lancer l'évaluation sur les 15 questions de test
+JARVIS_CONFIG=demo/config.demo.toml uv run jarvis eval
 ```
 
-### Ouvrir l'interface au réseau local
+### Accéder à Jarvis depuis d'autres appareils
 
-Pour ouvrir l'interface aux autres appareils du réseau local (par exemple un téléphone), choisis un mot de passe (`web_password`) et l'adresse `web_host = "0.0.0.0"` dans `config.toml`. Sans mot de passe, Jarvis refuse d'écouter ailleurs que sur ce Mac.
+L'interface peut être accessible depuis les autres appareils du réseau local (par exemple un téléphone).
 
-Tous les réglages sont expliqués dans [config.example.toml](config.example.toml). Pour utiliser un autre fichier de configuration, définis la variable `JARVIS_CONFIG`.
+Pour cela, il faut définir un mot de passe (`web_password`) et configurer `web_host = "0.0.0.0"` dans `config.toml`.
+
+Sans mot de passe, Jarvis refuse d'écouter sur le réseau et reste accessible uniquement depuis la machine locale.
+
+Tous les paramètres sont détaillés dans [config.example.toml](config.example.toml). Un autre fichier de configuration peut être utilisé via la variable d'environnement `JARVIS_CONFIG`.
+
+## Confidentialité et protection des données
+
+Jarvis est conçu pour fonctionner localement : les documents, les embeddings et les conversations restent sur la machine. Aucune donnée documentaire n'est envoyée vers un service cloud.
+
+Pour limiter les risques de fuite accidentelle dans le dépôt Git, un garde-fou local peut être installé avant de commencer à travailler sur le projet.
+
+Ce contrôle intervient avant chaque commit et bloque notamment :
+
+- Les documents personnels, en dehors du corpus fictif situé dans `demo/`.
+- Le fichier `config.toml` et les données générées par Jarvis.
+- Les fichiers de plus de 5 Mo.
+- Les termes considérés comme privés : noms des documents présents dans le dossier configuré et mots-clés définis manuellement.
+
+Installation du garde-fou (une seule fois par clone du dépôt) :
+
+```bash
+uv run jarvis guard --install
+```
+
+Une liste de termes privés peut également être définie dans :
+
+`~/.config/jarvis/termes-prives.txt`
+
+Un terme par ligne (nom, adresse, plaque d'immatriculation, etc.).
+
+Cette protection vise à éviter les erreurs de manipulation lors des commits. Elle constitue une précaution supplémentaire, et non une garantie absolue.
 
 ## Limites connues
 
-- **Lent sur un M1** : compter environ 50 s par réponse. Le texte s'affiche mot à mot pour que l'attente se voie moins.
-- **Évaluation encore modeste** : 15 questions sur un petit corpus fictif.
-- **Pas de surveillance en direct du dossier** : `jarvis index --every` le relit à intervalle régulier.
-- **macOS seulement pour l'OCR** : ailleurs, les PDF texte et les PowerPoint restent lisibles.
-- **Pas de mémoire entre conversations** : chaque conversation repart de zéro.
+- **Temps de réponse** : environ 50 secondes par question sur le MacBook Air M1.
+- **Évaluation limitée** : seulement 15 questions sur un corpus fictif.
+- **Indexation périodique** : pas de surveillance en temps réel du dossier ; `jarvis index --every` permet de relancer l'indexation à intervalle régulier.
+- **OCR dépendant de macOS** : en dehors de macOS, les PDF textuels et PowerPoint restent lisibles, mais l'OCR Apple n'est pas disponible.
+- **Pas de mémoire entre conversations** : chaque nouvelle conversation repart de zéro.
 
-## Feuille de route
+## Documentation
 
-- [x] Socle, configuration, garde-fou, CI, mesures sur l'Air
-- [x] Lecture (PDF, scans, PowerPoint, images), découpage, indexation
-- [x] Recherche hybride, réponses citées, refus, questions de suivi
-- [x] Interface web
-- [x] Corpus de démo, questions-tests et `jarvis eval`
-- [ ] Comparer d'autres modèles (`gemma4`) avec `jarvis eval`, notamment pour la vitesse sur l'Air
-- [ ] Mise en serveur de l'Air : services au démarrage, Syncthing, `jarvis.local`
-- [ ] README en anglais, GIF de démonstration
-
-## Développement
-
-```bash
-uv run pytest              # tests
-uv run ruff check          # style et erreurs
-uv run ruff format         # mise en forme
-uv run pyright             # vérification des types
-```
-
-Documentation du projet :
-
-- [Spec de la v1](.scratch/jarvis-v1/spec.md) : objectif, comportement attendu, architecture, avancement ;
-- [Décisions d'architecture (ADR)](docs/adr/) : chaque choix technique, ses raisons et les options écartées ;
-- [Glossaire](GLOSSARY.md) : le vocabulaire du projet.
-
-### Garde-fou de confidentialité
-
-Avant chaque commit, un garde-fou bloque :
-
-- les documents hors de `demo/` ;
-- `config.toml` et les données de Jarvis ;
-- les fichiers de plus de 5 Mo ;
-- tout terme privé : les noms des vrais documents (lus dans `docs_dir`) et les termes d'une liste privée.
-
-```bash
-uv run jarvis guard --install    # une fois par clone du dépôt
-```
-
-La liste de termes privés (nom, adresse, plaque…) va dans `~/.config/jarvis/termes-prives.txt`, une ligne par terme, hors du dépôt.
+- [Spécification de la v1](.scratch/jarvis-v1/spec.md) : objectifs, comportement attendu et architecture.
+- [Décisions d'architecture (ADR)](docs/adr/) : choix techniques, justifications et alternatives étudiées.
+- [Glossaire](GLOSSARY.md) : vocabulaire et notions utilisées dans le projet.
 
 ## Licence
 
-[MIT](LICENSE)
+Ce projet est distribué sous licence [MIT](LICENSE).
