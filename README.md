@@ -8,7 +8,7 @@ L'objectif était d'explorer le fonctionnement des modèles de langage exécuté
 
 Le résultat : un assistant documentaire qui exploite mes propres documents (PDF, PowerPoint, scans, photos) pour répondre à des questions en français, en citant systématiquement le document et la page d'origine. Le tout fonctionne localement, sans envoyer de données vers un service cloud.
 
-![L'interface de Jarvis : une question, la réponse citée et le panneau de la source avec l'image de la page](docs/images/interface.jpg)
+![Démo de Jarvis : une question sur le contrôle technique, la réponse citée, puis la page scannée du document](docs/images/demo.gif)
 
 *Capture réalisée à partir de documents de test fictifs.*
 
