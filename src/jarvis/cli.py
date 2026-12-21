@@ -108,6 +108,28 @@ def build_parser() -> argparse.ArgumentParser:
         help="ne chercher que dans ce dossier thématique (sous-dossiers compris) ; répétable",
     )
 
+    eval_parser = commands.add_parser(
+        "eval",
+        help="mesure la qualité des réponses avec des questions-tests",
+        description=(
+            "Pose chaque question-test et vérifie la page trouvée, la réponse et les refus. "
+            "Ollama doit être lancé et les documents indexés."
+        ),
+    )
+    eval_parser.add_argument(
+        "--questions",
+        type=Path,
+        default=Path("demo/questions.toml"),
+        help="fichier des questions-tests (par défaut : demo/questions.toml)",
+    )
+    eval_parser.add_argument("--output", type=Path, help="écrit aussi le rapport dans ce fichier")
+    eval_parser.add_argument(
+        "--chat-model", help="modèle de réponse à évaluer, à la place de celui du config.toml"
+    )
+    eval_parser.add_argument(
+        "--threshold", type=float, help="seuil de pertinence à évaluer (entre 0 et 1)"
+    )
+
     commands.add_parser(
         "serve",
         help="lance l'interface web",
@@ -117,6 +139,64 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     return parser
+
+
+def _eval(
+    questions_path: Path, output: Path | None, chat_model: str | None, threshold: float | None
+) -> int:
+    import dataclasses
+    from functools import partial
+
+    from jarvis.answer import answer_question
+    from jarvis.evaluate import (
+        Outcome,
+        QuestionsError,
+        evaluate_question,
+        format_report,
+        load_questions,
+    )
+    from jarvis.search import hybrid_search
+    from jarvis.services import open_services
+
+    try:
+        questions = load_questions(questions_path)
+        config = load_config()
+    except (QuestionsError, ConfigError) as error:
+        print(error, file=sys.stderr)
+        return 1
+    if chat_model:
+        config = dataclasses.replace(config, chat_model=chat_model)
+    if threshold is not None:
+        config = dataclasses.replace(config, relevance_threshold=threshold)
+    services = open_services(config)
+    search = partial(hybrid_search, services.store, services.embedder)
+    answer = partial(
+        answer_question,
+        store=services.store,
+        embedder=services.embedder,
+        chat=services.chat,
+        relevance_threshold=config.relevance_threshold,
+    )
+    outcomes: list[Outcome] = []
+    try:
+        for n, test in enumerate(questions, start=1):
+            outcome = evaluate_question(test, search, answer)
+            _log(f"[{n}/{len(questions)}] {'✅' if outcome.correct else '❌'} {test.question}")
+            outcomes.append(outcome)
+    except OllamaError as error:
+        print(error, file=sys.stderr)
+        return 1
+    finally:
+        services.registry.close()
+    report = format_report(
+        outcomes,
+        title=f"Évaluation de {config.chat_model}",
+        threshold=config.relevance_threshold,
+    )
+    print(report)
+    if output:
+        output.write_text(report, encoding="utf-8")
+    return 0
 
 
 def _serve() -> int:
@@ -276,6 +356,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _index(args.every)
     if args.command == "serve":
         return _serve()
+    if args.command == "eval":
+        return _eval(args.questions, args.output, args.chat_model, args.threshold)
     if args.command == "search":
         return _search(args.question, args.folders)
     if args.command == "ask":

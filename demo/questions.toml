@@ -1,6 +1,7 @@
 # Questions-tests du corpus de démo.
 # Pour chaque question : le document et la page où se trouve la réponse, et des
-# fragments que la réponse doit contenir. `refusal = true` : la réponse n'est dans
+# fragments que la réponse doit contenir (une liste entre crochets = plusieurs
+# formulations acceptées). `refusal = true` : la réponse n'est dans
 # aucun document, Jarvis doit refuser.
 
 [[questions]]
@@ -25,7 +26,7 @@ contains = ["250"]
 question = "Combien de temps ai-je pour déclarer le vol de ma voiture ?"
 document = "Voiture/contrat-assurance-auto.pdf"
 page = 3
-contains = ["2 jours"]
+contains = [["2 jours", "deux jours"]]
 
 [[questions]]
 question = "Comment arrêter mon assurance auto ?"
