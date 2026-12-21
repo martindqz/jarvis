@@ -104,6 +104,7 @@ Mesures réalisées sur un **MacBook Air M1 (16 Go de RAM)** :
 | Génération                                |  11 tokens/s |
 | Lecture des passages                      | 106 tokens/s |
 | Temps d'une question type                 |       \~49 s |
+| Temps moyen sur les 15 questions-tests    |       \~12 s |
 | Lecture d'une page avec OCR               |        0,6 s |
 | Swap pendant l'indexation (modèle chargé) |         0 Mo |
 
@@ -211,7 +212,7 @@ Cette protection vise à éviter les erreurs de manipulation lors des commits. E
 
 ## Limites connues
 
-- **Temps de réponse** : environ 50 secondes par question sur le MacBook Air M1.
+- **Temps de réponse** : environ 12 secondes en moyenne sur le MacBook Air M1, jusqu'à 50 secondes pour une réponse longue.
 - **Évaluation limitée** : seulement 15 questions sur un corpus fictif.
 - **Indexation périodique** : pas de surveillance en temps réel du dossier ; `jarvis index --every` permet de relancer l'indexation à intervalle régulier.
 - **OCR dépendant de macOS** : en dehors de macOS, les PDF textuels et PowerPoint restent lisibles, mais l'OCR Apple n'est pas disponible.
