@@ -8,6 +8,8 @@ Assistant documentaire **100 % local**, en français. Il répond à des question
 
 *Capture faite sur des documents de test inventés.*
 
+**Essayer en 3 commandes** avec le [corpus de démo](demo/) (documents fictifs) : voir [Essayer avec le corpus de démo](#essayer-avec-le-corpus-de-démo).
+
 ## Ce que fait Jarvis
 
 - **Il lit les documents** : PDF texte ou scannés, PowerPoint, photos JPG, PNG et HEIC. L'OCR d'Apple reconnaît le texte des scans et des images, en français.
@@ -54,7 +56,22 @@ Le pipeline RAG est **écrit à la main**, sans LangChain ni LlamaIndex, pour qu
 | Index | [LanceDB](https://lancedb.com) | Vecteurs et plein texte (racinisation française) dans un seul fichier |
 | Registre, conversations | SQLite | Simple, sans serveur |
 | Web | FastAPI, puis HTML, CSS et JavaScript sans framework | Pas d'étape de compilation |
-| Qualité | uv, ruff, pyright (strict), pytest, GitHub Actions | 142 tests, tous sans Ollama ni vrais documents |
+| Qualité | uv, ruff, pyright (strict), pytest, GitHub Actions | 149 tests, tous sans Ollama ni vrais documents |
+
+## Résultats sur le corpus de démo
+
+`jarvis eval` pose 15 questions-tests ([demo/questions.toml](demo/questions.toml)) : 12 dont la réponse se trouve à une page précise, et 3 sans réponse dans les documents, où Jarvis doit refuser. Le corpus mélange PDF texte, scans, photo et PowerPoint, avec quelques pièges : une franchise d'exemple dans un cours qui contredit le contrat, « arrêter » au lieu de « résilier », un bonus-malus de 2024 et un autre de 2026.
+
+| Mesure | Résultat |
+|---|---|
+| Bonne page parmi les 5 passages trouvés | 12/12 |
+| Bonne page en 1re position | 10/12 |
+| Réponse juste | 12/12 |
+| Bonne page citée | 12/12 |
+| Refus justes | 3/3 |
+| Refus à tort | 0 |
+
+[Rapport complet](docs/evaluations/2026-12-21-demo-qwen3.5-9b.md). À lire avec prudence : le corpus est petit et propre, et des documents réels (scans de travers, tableaux complexes, formulations ambiguës) seront plus difficiles. Le but est surtout de vérifier le pipeline de bout en bout et de comparer des réglages entre eux.
 
 ## Mesures sur le MacBook Air M1 (16 Go)
 
@@ -86,6 +103,16 @@ uv run jarvis ask "Quelle est la franchise en cas de vol ?"
 uv run jarvis serve                   # interface web sur http://127.0.0.1:8000
 ```
 
+### Essayer avec le corpus de démo
+
+```bash
+uv run python scripts/make_demo_docs.py                    # fabrique les documents fictifs
+JARVIS_CONFIG=demo/config.demo.toml uv run jarvis index
+JARVIS_CONFIG=demo/config.demo.toml uv run jarvis serve    # ou : jarvis eval
+```
+
+### Ouvrir l'interface au réseau local
+
 Pour ouvrir l'interface aux autres appareils du réseau local (par exemple un téléphone), choisis un mot de passe (`web_password`) et l'adresse `web_host = "0.0.0.0"` dans `config.toml`. Sans mot de passe, Jarvis refuse d'écouter ailleurs que sur ce Mac.
 
 Tous les réglages sont expliqués dans [config.example.toml](config.example.toml). Pour utiliser un autre fichier de configuration, définis la variable `JARVIS_CONFIG`.
@@ -93,7 +120,7 @@ Tous les réglages sont expliqués dans [config.example.toml](config.example.tom
 ## Limites connues
 
 - **Lent sur un M1** : compter environ 50 s par réponse. Le texte s'affiche mot à mot pour que l'attente se voie moins.
-- **Seuil de pertinence provisoire** (0,45) : il sera réglé avec les questions-tests du corpus de démo.
+- **Évaluation encore modeste** : 15 questions sur un petit corpus fictif.
 - **Pas de surveillance en direct du dossier** : `jarvis index --every` le relit à intervalle régulier.
 - **macOS seulement pour l'OCR** : ailleurs, les PDF texte et les PowerPoint restent lisibles.
 - **Pas de mémoire entre conversations** : chaque conversation repart de zéro.
@@ -104,7 +131,8 @@ Tous les réglages sont expliqués dans [config.example.toml](config.example.tom
 - [x] Lecture (PDF, scans, PowerPoint, images), découpage, indexation
 - [x] Recherche hybride, réponses citées, refus, questions de suivi
 - [x] Interface web
-- [ ] Corpus de démo public, questions-tests et `jarvis eval` (taux de bonnes pages, taux de refus justes)
+- [x] Corpus de démo, questions-tests et `jarvis eval`
+- [ ] Comparer d'autres modèles (`gemma4`) avec `jarvis eval`, notamment pour la vitesse sur l'Air
 - [ ] Mise en serveur de l'Air : services au démarrage, Syncthing, `jarvis.local`
 - [ ] README en anglais, GIF de démonstration
 

@@ -29,6 +29,18 @@ En cas de refus, Jarvis affiche les **3 documents les plus proches**.
 - Le budget de 8 192 tokens se partage entre consignes, historique, 5 passages et réponse.
 - Les trois protections et la reformulation se testent sans vrai modèle, avec un faux modèle.
 
+## Réglage du seuil (2026-12-21)
+
+Mesuré avec `jarvis eval` sur le corpus de démo (15 questions, rapport dans `docs/evaluations/`) :
+
+- questions qui ont une réponse : meilleure similarité entre **0,64 et 0,84** ;
+- question hors sujet : **0,22** ;
+- questions proches des documents mais sans réponse (taxe d'habitation, pneus) : **0,58 et 0,70**. Le seuil les laisse passer ; ce sont les consignes et la vérification des citations qui les refusent.
+
+**Décision : garder 0,45.** Le seuil sert surtout à écarter le hors sujet, ce qu'il fait déjà. Le monter n'apporterait rien de mesurable sur ce corpus et ferait courir le risque de refuser des réponses existantes sur de vrais documents plus brouillons. 15 questions ne suffisent pas à un réglage plus fin.
+
+Autre décision : une réponse sans aucune citation valide reste un refus, même si elle semble utile (sécurité avant tout).
+
 ## Options écartées
 
 - **Recoller les dernières questions** au lieu de reformuler : gratuit mais approximatif.
