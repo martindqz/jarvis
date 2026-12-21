@@ -10,7 +10,7 @@
 # Dossier des documents à indexer (obligatoire). Ses sous-dossiers sont les
 # dossiers thématiques (Administratif, Voiture…).
 #   - sur l'Air : ~/JarvisDocs (copie reçue du Mac perso, ADR 0009) ;
-#   - sur le Mac perso : ~/Jarvis (recopié vers l'Air par scripts/mac/install-sync.sh).
+#   - sur le Mac perso : ~/Jarvis (recopié vers l'Air par scripts/mac/sync-docs.sh).
 docs_dir = "~/JarvisDocs"
 
 # Dossier des données de Jarvis : index LanceDB et bases SQLite.

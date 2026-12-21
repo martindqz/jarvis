@@ -34,8 +34,9 @@ Les documents doivent rester accessibles à tout moment sur le Mac perso (et dep
 Pour la mise en service de l'Air, Syncthing est remplacé par **rsync par SSH**, plus simple : rien à installer, SSH vers l'Air existe déjà pour le déploiement.
 
 - La référence devient le dossier **`~/Jarvis`** du Mac perso, hors de Documents et d'iCloud Drive : macOS empêche les programmes en arrière-plan de lire Documents, Bureau et Téléchargements.
-- Un service du Mac perso (`scripts/mac/install-sync.sh`, un LaunchAgent) lance `scripts/mac/sync-docs.sh` dès que le dossier change, et toutes les 5 minutes au cas où l'Air était éteint.
+- **La copie se lance à la main** sur le Mac perso : `sh scripts/mac/sync-docs.sh`. Rien de Jarvis ne tourne en permanence sur le Mac perso.
+- Pour une copie automatique, `scripts/mac/install-sync.sh` installe un LaunchAgent qui lance la copie dès que le dossier change, et toutes les 5 minutes au cas où l'Air était éteint. Il n'est pas installé.
 - Le sens reste le même : Mac perso vers Air uniquement ; ajouts, modifications et suppressions suivent.
-- Limite : macOS signale les changements à la racine du dossier ; un fichier ajouté dans un sous-dossier part au plus tard 5 minutes après.
+- Avec la copie automatique, macOS ne signale que les changements à la racine du dossier : un fichier ajouté dans un sous-dossier part au plus tard 5 minutes après.
 - Syncthing reste possible plus tard, pour une copie instantanée.
 
