@@ -132,7 +132,7 @@ async function ask(question) {
   state.busy = true;
   $("send").disabled = true;
   const view = addTurn(question);
-  const status = el("div", "status", "Recherche dans tes documents…");
+  const status = el("div", "status", "Recherche…");
   view.turn.insertBefore(status, view.answer);
   scrollDown();
 
@@ -162,7 +162,7 @@ async function ask(question) {
           view.turn.insertBefore(el("div", "reformulated", `Compris comme : ${event.question}`), view.answer);
         } else if (event.type === "sources") {
           sources = event.sources;
-          status.textContent = "Rédaction de la réponse…";
+          status.textContent = "Rédaction…";
         } else if (event.type === "token") {
           status.remove();
           text += event.text;
@@ -190,7 +190,7 @@ async function ask(question) {
 // --- Panneau des sources -----------------------------------------------------
 
 function openSource(source) {
-  $("source-title").textContent = `${source.document_path} — page ${source.page}`;
+  $("source-title").textContent = `${source.document_path} · p. ${source.page}`;
   $("source-context").textContent = source.header;
   $("source-body").textContent = source.body;
   const path = encodeURIComponent(source.document_path);
@@ -252,8 +252,12 @@ function newConversation() {
   $("thread").innerHTML = "";
   const welcome = el("div", "welcome");
   welcome.id = "welcome";
-  welcome.append(el("h1", "", "Pose une question sur tes documents"));
+  welcome.append(el("h1", "", "Que veux-tu retrouver aujourd'hui ?"));
+  const summary = el("p", "welcome-summary");
+  summary.id = "welcome-summary";
+  welcome.append(summary);
   $("thread").append(welcome);
+  loadSummary();
   showView("chat");
   loadConversations();
   $("sidebar").classList.remove("open");
@@ -286,6 +290,20 @@ async function loadFolders() {
     label.append(box, " ", folder.split("/").pop());
     list.append(label);
   }
+}
+
+// Sous-titre de l'accueil : ce que contient l'index (« 7 documents · Administratif, Cours, Voiture »).
+async function loadSummary() {
+  const [documents, folders] = await Promise.all([
+    api("/api/documents").then((r) => r.json()),
+    api("/api/folders").then((r) => r.json()),
+  ]);
+  const count = documents.filter((d) => d.status === "indexed").length;
+  const parts = [count === 1 ? "1 document" : `${count} documents`];
+  const topFolders = folders.filter((f) => !f.includes("/"));
+  if (topFolders.length) parts.push(topFolders.join(", "));
+  const summary = $("welcome-summary");
+  if (summary) summary.textContent = count ? parts.join(" · ") : "Aucun document indexé pour l'instant.";
 }
 
 const STATUS_LABELS = { pending: "en attente", processing: "en cours", indexed: "indexé", error: "erreur" };
@@ -352,3 +370,4 @@ $("toggle-sidebar").addEventListener("click", () => $("sidebar").classList.toggl
 
 loadFolders();
 loadConversations();
+loadSummary();

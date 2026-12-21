@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="color-scheme" content="light dark">
+  <meta name="color-scheme" content="light">
   <title>Jarvis</title>
-  <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/style.css?v=3">
 </head>
 <body>
   <aside id="sidebar" class="sidebar">
     <div class="sidebar-head">
-      <span class="brand">Jarvis</span>
+      <span class="brand"><span class="brand-mark" aria-hidden="true">J</span>Jarvis</span>
       <button id="new-conversation" class="button primary" type="button">Nouvelle conversation</button>
     </div>
     <nav>
@@ -32,21 +32,19 @@
     <section id="chat-view" class="chat-view">
       <div id="thread" class="thread">
         <div id="welcome" class="welcome">
-          <h1>Pose une question sur tes documents</h1>
-          <p>Jarvis répond uniquement à partir de tes documents, en citant le document et la page.
-             S'il ne trouve pas, il le dit.</p>
+          <h1>Que veux-tu retrouver aujourd'hui ?</h1>
+          <p id="welcome-summary" class="welcome-summary"></p>
         </div>
       </div>
       <form id="ask-form" class="ask-form">
-        <textarea id="question" rows="1" placeholder="Ta question…" required maxlength="2000"></textarea>
-        <button id="send" class="button primary" type="submit">Envoyer</button>
+        <textarea id="question" rows="1" placeholder="Ex. : quand refaire le contrôle technique ?" required maxlength="2000"></textarea>
+        <button id="send" class="send" type="submit" aria-label="Envoyer">↑</button>
       </form>
     </section>
 
     <section id="documents-view" class="documents-view" hidden>
       <h1>Documents</h1>
-      <p class="muted">L'état d'indexation de chaque document. Pour indexer les nouveaux documents :
-         <code>jarvis index</code>.</p>
+      <p class="muted">Pour ajouter un document : dépose-le dans ton dossier puis lance <code>jarvis index</code>.</p>
       <table class="documents">
         <thead><tr><th>Document</th><th>État</th><th>Indexé le</th></tr></thead>
         <tbody id="documents-body"></tbody>
@@ -60,11 +58,14 @@
       <button id="close-source" class="icon-button" type="button" aria-label="Fermer">✕</button>
     </div>
     <p id="source-context" class="muted"></p>
-    <blockquote id="source-body" class="source-body"></blockquote>
-    <a id="source-original" class="button" target="_blank" rel="noopener">Ouvrir l'original</a>
     <img id="source-image" class="source-image" alt="Page citée">
+    <a id="source-original" class="button" target="_blank" rel="noopener">Ouvrir l'original</a>
+    <details class="source-text">
+      <summary>Texte extrait</summary>
+      <blockquote id="source-body" class="source-body"></blockquote>
+    </details>
   </aside>
 
-  <script src="/static/app.js"></script>
+  <script src="/static/app.js?v=3"></script>
 </body>
 </html>
